@@ -35,7 +35,8 @@ Arguments: $ARGUMENTS — a version like `0.3.0` or `0.3.1`, or nothing for the 
    `release/<version>` titled `Release <version>: set version`,
    `run-checks`, merge (`--squash --delete-branch`). This merge deploys `<version>-rc.1` once CR-06
    is live; before that, run `deploy-uat`.
-7. **Read back.** `board.sh release` returns the new version; `Directory.Build.props` on the branch
+7. **Start the loop** if any card for this version is Ready: `bash .claude/scripts/run-loop.sh start`.
+8. **Read back.** `board.sh release` returns the new version; `Directory.Build.props` on the branch
    says it.
 
 ## Recap
@@ -45,7 +46,7 @@ Release <version> is open
 - record REL-<version> (Planned); branch release/<version>; version set
 - <k> cards planned: <Ready count> ready to build, <Backlog count> in backlog
 Steps the agent does
-- the build/review loop picks up Ready cards for <version>
+- the build/review loop (started) builds Ready cards for <version>
 Steps you must do
 - <move backlog cards for <version> to Ready when they're approved | nothing required from you>
 ```

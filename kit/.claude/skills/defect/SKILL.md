@@ -32,7 +32,8 @@ Arguments: $ARGUMENTS — what's wrong, where, and `live` if it's on the product
 6. **Land the file** with `update-requirements` (Robert's yes covers it).
 7. **File the card** with `file-issue`: title `DF-NNN: <title>`, Card type Defect, the file, Release, Agent
    (where the fix lives), Model, Size, parent = the card of the story it was found in, if any.
-8. **Recap.**
+8. **Start the loop** if the card is Ready in the open release: `bash .claude/scripts/run-loop.sh start`.
+9. **Recap.**
    ```text
    Defect
    - **<What will work again> (DF-NNN, #<n>)**: <Ready in <version> | Backlog | patch release <x.y.z>>

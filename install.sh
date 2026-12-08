@@ -22,7 +22,7 @@ mkdir -p "$DEST/.claude/skills" "$DEST/.claude/scripts" "$DEST/docs/story-stick"
 
 cp -R "$SRC/kit/.claude/skills/." "$DEST/.claude/skills/";        echo "  updated  .claude/skills/"
 cp -R "$SRC/kit/.claude/scripts/." "$DEST/.claude/scripts/";      echo "  updated  .claude/scripts/"
-chmod +x "$DEST/.claude/scripts/board.sh"
+chmod +x "$DEST/.claude/scripts/board.sh" "$DEST/.claude/scripts/run-loop.sh"
 command -v node >/dev/null || { echo "Node is required (smoke check and docs guard hook)"; exit 1; }
 echo "  $(node "$SRC/install-hook.mjs" "$DEST/.claude/settings.json")"
 cp -R "$SRC/kit/docs/story-stick/." "$DEST/docs/story-stick/";    echo "  updated  docs/story-stick/"

@@ -106,6 +106,10 @@ run_step() {
 }
 
 loop() {
+  if ! command -v "${CLAUDE[0]}" >/dev/null 2>&1; then
+    say "can't find the Claude Code CLI ('${CLAUDE[0]}'). Install it (see docs/story-stick/workflow.md, One-time setup), open a new terminal, and start the loop again."
+    return 1
+  fi
   lock
   rm -f "$STATE/stop"
   local steps=0 last="" repeats=0 version step

@@ -12,11 +12,14 @@ Arguments: $ARGUMENTS — optional "since <date>" for recently done (default 7 d
 ## Steps
 
 1. Run `read-board`. Use only its data; say the time it was read.
+   Also `bash .claude/scripts/run-loop.sh status`: whether the build/review loop is running and its
+   last lines.
 2. Write the summary in this order, skipping empty sections. One line per issue: **plain title (#n)**,
    then the one fact that matters.
 
 ```text
 Board at <time> · Open release <version> (<REL status>): <in UAT>/<total> in UAT, latest <rc tag>
+Loop: <running, on #n | not running (last: <its last line>)>
 
 Needs you (<k>)
 - **<title> (#n)**: question: <the question in one sentence> → <card link>

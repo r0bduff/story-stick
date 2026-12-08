@@ -58,13 +58,15 @@ plain description of a new feature.
 7. **Open the release if needed.** If stories were filed Ready for a version and no release branch
    is open (`board.sh release` is empty), run `cut-release <that version>`. A release already open
    for a different version → leave it; the later stories wait in Ready.
-8. **Hand off.**
+8. **Start the loop.** If any card is Ready in the open release: `bash .claude/scripts/run-loop.sh start` (it
+   builds and reviews them in fresh sessions; one loop at a time, so this is safe to repeat).
+9. **Hand off.**
    ```text
    Planned
    - **EP-<Name> (#<n>)**: <k> stories across <releases>; <first> is ready to build.
    - Requirements PR #<pr> merged into <base>.
    Steps the agent does
-   - the build/review loop takes stories in order as blockers clear.
+   - the build/review loop (started) takes stories in order as blockers clear; `run-loop.sh status` shows it.
    Steps you must do
    - <answer the question on #<n> | nothing required from you>
    ```

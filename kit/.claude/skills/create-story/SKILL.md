@@ -78,13 +78,17 @@ row). It opens one PR into the open release (or `main`) and merges it after Robe
 Agent, Model, Size, column, parent = the epic's card, blockers from **Depends on** (card numbers,
 looked up with `gh issue list --search "in:title EP-<Name>/ST-NN"`). Use only the number it returns.
 
-### 7. Report
+### 7. Start the loop
+
+Filed Ready in the open release → `bash .claude/scripts/run-loop.sh start`. Backlog → nothing to start.
+
+### 8. Report
 
 ```text
 Filed
 - **<Title> (#<n>)**: <path>, <column>, release <version or "not set">, <Agent>, <Model>, size <S>.
 Steps the agent does
-- <nothing further | build picks it up once it is Ready>
+- <the loop is building it now | the loop picks it up once it is Ready>
 Steps you must do
 - <move it to Ready when you're happy with it | nothing required from you>
 ```

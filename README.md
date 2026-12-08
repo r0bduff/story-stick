@@ -20,7 +20,7 @@ requirement files, release records, release gate and UAT/publish workflows. It b
   give each a card on the board that links to its file.
 - **No leftover docs:** requirement files and ADRs change only through a PR into the open release.
   A hook stops agents editing them anywhere else, and a release won't ship with one pending.
-- **Hands-off build and review:** one session builds a Ready card on `story/<EP>/<ST-NN>`, another
+- **Hands-off build and review:** a loop on your PC starts fresh headless sessions: one builds a Ready card on `story/<EP>/<ST-NN>`, another
   reviews it against the ACs with Claude Code's built-in code review (plus a security review when
   APIs, auth or config change) and merges it into the release branch.
 - **Test as you go:** every merge deploys UAT as the next release candidate, checked against
@@ -43,6 +43,7 @@ requirement files, release records, release gate and UAT/publish workflows. It b
 | See where everything stands | `/status` |
 | Fix production with a patch release | `/hotfix <what's broken>` |
 | Pull a story out of the release | `/revert-story <#>` |
+| Start / check / stop the build-review loop | `bash .claude/scripts/run-loop.sh start` · `status` · `stop` |
 | Build / review one card by hand | `/build [#]`, then `/review` in a fresh session |
 | Open a release by hand | `/cut-release <version>` (`plan` does it when needed) |
 
@@ -70,7 +71,8 @@ and fields, the `question` label, UAT access variables, Playwright.
 ```
 kit/                         copied into C1X by install.sh
   .claude/story-stick.json   repo, board names, checks, UAT and production settings
-  .claude/scripts/           board.sh (every board read/write), smoke.mjs (UAT page screenshots),
+  .claude/scripts/           board.sh (every board read/write), run-loop.sh (the build/review loop),
+                             smoke.mjs (UAT page screenshots),
                              guard-docs.mjs (hook: requirement edits only on req/story/fix/qa branches)
   .claude/skills/            workflows and step skills
   docs/story-stick/          workflow (diagrams + setup), rules, plain-language guide
@@ -91,4 +93,6 @@ first run of each piece as a test:
   dependency in the issue sidebar instead.
 - The docs guard hook only sees Claude Code's file edits. Try editing `docs/requirements/` on
   `main` once and check it is refused.
+- The loop's first runs: watch `.uat/loop/` logs for tools the headless sessions were denied, and
+  add safe ones to `loop.allowedTools`. It needs the Claude Code CLI, not just the desktop app.
 - Until CR-06 ships, `deploy-uat` presses Deploy to UAT itself and `review` moves cards to In UAT.

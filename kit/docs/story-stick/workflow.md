@@ -88,10 +88,36 @@ branch long before they're live.
 |---|---|
 | `plan` (an epic or feature) | `cut-release` when it files Ready work and no release is open |
 | `create-story`, `defect` | `update-requirements` to land the files; `file-issue` for the card |
-| — | `build` → `review` for every Ready card (the loop) |
+| — | `build` → `review` for every Ready card: the loop (`.claude/scripts/run-loop.sh`) |
 | `ship-release` (approve an rc, then merge the PR) | `ship-release finish` work: Released record, cards, branch cleanup |
 
 Also there when you need them: `status`, `hotfix`, `revert-story`, `update-requirements`.
+
+## The loop
+
+`plan`, `create-story`, `defect` and `cut-release` start it when there's Ready work; one runs at a
+time, so starting it again is harmless. Each step is a **fresh headless Claude Code session**
+(`claude -p`) in the loop's own worktree (`.uat/loop/worktree`), so it never touches your checkout:
+
+1. A card **In review** (no `question` label) → `/review` on opus.
+2. A card **In progress** with no `Claimed by` (review sent it back) → `/build <n>`.
+3. The first **Ready** card (not blocked, no `question` label) → `/build <n>`.
+
+`/build` runs on the card's **Model** field (Sonnet or Opus). After each step it looks again, so a
+story goes build → review → UAT, then the next one starts. It stops when nothing is left, when you
+run `stop`, after 30 steps (`loop.maxSteps`), or when the same step on the same card comes up twice
+in a row (no progress: check that card and its log).
+
+```bash
+bash .claude/scripts/run-loop.sh start    # in the background
+bash .claude/scripts/run-loop.sh status   # running? last lines of the log
+bash .claude/scripts/run-loop.sh stop     # stop after the current step
+```
+
+Moved a card to Ready by hand? Run `start` (or any of the four skills will). Logs: `.uat/loop/loop.log`
+and one file per session beside it. Headless sessions can only use the tools in `loop.allowedTools`
+(`.claude/story-stick.json`); anything else is denied, so a denied tool shows up in that session's
+log: add it there if it's safe.
 
 ## Skill tree
 
@@ -149,14 +175,18 @@ not a forked subagent, because `/code-review` and `security-check` start subagen
 4. Check `.claude/story-stick.json` matches the board's exact names.
 5. UAT access for agents: set `C1X_UAT_URL`, `C1X_UAT_CF_ACCESS_CLIENT_ID`,
    `C1X_UAT_CF_ACCESS_CLIENT_SECRET` as in C1X's `docs/qa/README.md`.
-6. `npm i -D playwright && npx playwright install chromium` for the page screenshots in `smoke-check`.
+6. **Claude Code CLI** for the loop (the desktop app alone isn't enough): install it from
+   https://claude.com/claude-code (Windows: the PowerShell installer), sign in once with `claude`,
+   then open a new terminal so it's on the PATH. The loop runs under Git Bash and inherits your user
+   environment, including the `C1X_UAT_*` variables from step 5.
+7. `npm i -D playwright && npx playwright install chromium` for the page screenshots in `smoke-check`.
    Node also runs the docs guard hook `install.sh` adds to `.claude/settings.json` (a `PreToolUse`
    hook running `node "$CLAUDE_PROJECT_DIR/.claude/scripts/guard-docs.mjs"` on Edit, Write, MultiEdit
    and NotebookEdit). If `install.sh` reported your settings file as invalid JSON, add it by hand.
-7. `git remote set-head origin -a` once, so `security-check` can compare against `origin/HEAD`.
-8. Land the kit and the C1X doc changes listed in the Story Stick README through a PR into the open
+8. `git remote set-head origin -a` once, so `security-check` can compare against `origin/HEAD`.
+9. Land the kit and the C1X doc changes listed in the Story Stick README through a PR into the open
    release (or `main` if none is open). The built-in code review reads `REVIEW.md` from `main`.
-9. **Cards for existing stories.** C1X's stories exist as files but have no cards yet. Run
+10. **Cards for existing stories.** C1X's stories exist as files but have no cards yet. Run
    `plan docs/requirements/EP-<Name>/` for each epic in the next releases (0.3.0: EP-Tote-Wall,
    EP-Model-Viewer, EP-Release-Pipeline CR-06, EP-Plan-Engine CR-09). It proposes the cards from
    the files and their `epic.md` tables, files them after your yes, and opens release 0.3.0.
