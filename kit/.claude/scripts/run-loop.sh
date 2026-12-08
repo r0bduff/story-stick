@@ -18,6 +18,8 @@ ROOT="$(git rev-parse --show-toplevel)"
 STATE="$ROOT/.uat/loop"
 CONFIG="${STORY_STICK_CONFIG:-$ROOT/.claude/story-stick.json}"
 read -ra BOARD <<< "${STORY_STICK_BOARD:-bash $ROOT/.claude/scripts/board.sh}"
+# The installer puts claude in ~/.local/bin; a shell started before that was on PATH won't see it.
+[[ -z "${STORY_STICK_CLAUDE:-}" ]] && ! command -v claude >/dev/null 2>&1 && [[ -x "$HOME/.local/bin/claude" || -x "$HOME/.local/bin/claude.exe" ]]   && PATH="$HOME/.local/bin:$PATH"
 read -ra CLAUDE <<< "${STORY_STICK_CLAUDE:-claude}"
 WORK="${STORY_STICK_WORKTREE:-$STATE/worktree}"
 
