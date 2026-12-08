@@ -31,14 +31,15 @@ try:
     data = json.load(open(sys.argv[1]))
     for k in sys.argv[2].split("."):
         data = data[k]
-    print(" ".join(data) if isinstance(data, list) else data)
+    print("\n".join(data) if isinstance(data, list) else data)
 except Exception:
     print(sys.argv[3])
 PY
 }
 
 MAX="${STORY_STICK_MAX_STEPS:-$(cfg loop.maxSteps 30)}"
-read -ra TOOLS <<< "${STORY_STICK_TOOLS:-$(cfg loop.allowedTools "")}"
+# Allowed tools for the headless sessions, one rule per line (rules can contain spaces).
+mapfile -t TOOLS < <(printf '%s\n' "${STORY_STICK_TOOLS:-$(cfg loop.allowedTools "")}" | sed '/^$/d')
 
 alive() { [ -n "$1" ] && kill -0 "$1" 2>/dev/null; }
 

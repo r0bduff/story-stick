@@ -59,6 +59,16 @@
     "url": "https://c1x.duffhome.net",
     "health": "/api/v1/health"
   },
+  "loop": {
+    "maxSteps": 30,
+    "allowedTools": [
+      "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Agent", "Task", "TodoWrite",
+      "Bash(git:*)", "Bash(gh:*)", "Bash(dotnet:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)",
+      "Bash(bash .claude/scripts/board.sh:*)", "Bash(.claude/scripts/board.sh:*)",
+      "Bash(curl:*)", "Bash(python3:*)", "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)",
+      "Bash(grep:*)", "Bash(mkdir:*)", "Bash(date:*)", "Bash(wc:*)", "Bash(sleep:*)"
+    ]
+  },
   "viewports": {
     "phone": { "width": 375, "height": 812, "touch": true },
     "desktop": { "width": 1280, "height": 800 }
