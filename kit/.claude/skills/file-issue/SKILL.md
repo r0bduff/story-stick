@@ -1,13 +1,14 @@
 ---
 name: file-issue
-description: "Step: create one GitHub issue from an already-written title and body, put it on the board with Type, Size and Status, and link its parent and blockers. Mechanics only; create-story writes the words."
+description: "Step: create one card (GitHub issue) for a requirement file that already exists, put it on the board with Type, Release, Agent, Model, Size and Status, and link its parent and blockers. Mechanics only; create-story, plan and defect write the words."
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md` and `docs/story-stick/plain-language.md`.
 
-Arguments: $ARGUMENTS — title, body file, type (Epic / Story / Defect / Chore / Decision), size
-(S / M / L, optional), status key (`backlog` default, or `ready`), release version (optional,
-e.g. `0.3.0`), parent issue number (optional), blocked-by issue numbers (optional).
+Arguments: $ARGUMENTS — title (`EP-<Name>/ST-NN: <title>`, `EP-<Name>: <title>` for an epic,
+`DF-NNN: <title>` for a defect), the requirement file path, type (Epic / Story / CR / Defect),
+status key (`backlog` default, or `ready`), and optional release, agent, model, size, parent card
+number, blocked-by card numbers.
 
 ## Verdict
 
@@ -15,19 +16,22 @@ e.g. `0.3.0`), parent issue number (optional), blocked-by issue numbers (optiona
 
 ## Steps
 
-1. **No duplicates.** `gh issue list --repo <repo> --state open --search "in:title \"<title>\"" --json number,title`.
-   An exact title match → `EXISTS #<n>`, change nothing, and say so.
-2. **Create.** `gh issue create --repo <repo> --title "<title>" --body-file <file>`. Take the number
+1. **No duplicates.** `gh issue list --repo <repo> --state all --search "in:title \"<ID part of the title>\"" --json number,title`.
+   A match on the ID (e.g. `EP-Tote-Wall/ST-03`) → `EXISTS #<n>`, change nothing, say so.
+2. **Body.** The card is a pointer, not the spec:
+   ```markdown
+   <One plain sentence: the story's Intent.>
+
+   Spec: [<path>](https://github.com/<repo>/blob/<branch the file is on>/<path>)
+   ```
+   Branch = the open release branch if the file landed there, else `main`.
+3. **Create.** `gh issue create --repo <repo> --title "<title>" --body-file <file>`. Take the number
    from the URL it prints. That number is the only one used from here on.
-3. **Board.**
+4. **Board.**
    - `.claude/scripts/board.sh add <n>`
-   - `board.sh set <n> Type <type>`
-   - `board.sh set <n> Size <size>` (if given)
-   - `board.sh set <n> Release <version>` (if given). Ready requires a release.
-   - `board.sh status <n> <status-key>`. Only `backlog` or `ready`. Ready only when acceptance
-     criteria exist and Robert approved it.
-4. **Links.**
-   - Parent: `board.sh parent <n> <parent>`.
-   - Each blocker: `board.sh blocked-by <n> <blocker>`.
-5. **Read back** `gh issue view <n> --json number,title,url` and `board.sh get <n> Status`.
+   - `board.sh set <n> Type <type>`, and when given: `Release`, `Agent`, `Model`, `Size`.
+   - `board.sh status <n> <status-key>`. Only `backlog` or `ready`. Ready needs a Release and
+     Robert's approval.
+5. **Links.** Parent: `board.sh parent <n> <parent>`. Each blocker: `board.sh blocked-by <n> <blocker>`.
+6. **Read back** `gh issue view <n> --json number,title,url` and `board.sh get <n> Status`.
    Report number, title, column, release, parent and blockers.

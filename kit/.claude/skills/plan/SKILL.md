@@ -2,56 +2,63 @@
 name: plan
 model: opus
 effort: high
-description: "Workflow: turn a requirements doc in docs/requirements/ into an epic and ordered stories with dependencies, review the breakdown with Robert, then file them on the board."
+description: "Workflow: turn a feature or an epic folder in docs/requirements/ into an epic with ordered stories (C1X requirement files), review the breakdown with Robert, land the files through one requirements PR, file the cards, and open the release if none is open."
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run.
 Adapted from DevStride's `plan` workflow (MIT): orient → discover → draft → sign off → create and wire → hand off.
 
-Arguments: $ARGUMENTS — path to a requirements doc (e.g. `docs/requirements/folder-tabs.md`).
+Arguments: $ARGUMENTS — an epic folder (`docs/requirements/EP-<Name>/`), a requirements file, or a
+plain description of a new feature.
 
 ## Steps (stop at any failure and say why)
 
-1. **Orient.** Read the doc in full. Read open issues (`gh issue list --state open --limit 200`) and
-   accepted records in `docs/decisions/` so nothing is planned twice or against a decision.
-2. **Discover.** List what the doc leaves unclear that would change what gets built. Ask Robert at
-   most three questions at a time. Record answers; anything Robert defers becomes a Decision issue
-   (`record-decision`, planning mode).
-3. **Draft.** One **epic** (the feature, in plain words) and its **stories**, each about a day of
-   work or less, in build order. **Releases:** a release is what ships to production together, so
-   each release must be complete and useful on its own. If the epic is big, propose splitting it
-   across releases at natural stopping points (e.g. 0.3.0: one plan, fixed sizes; 0.4.0:
-   adjustable sizes). The first release defaults to the open one (`board.sh release`), or the next
-   version if none is open. Write every story with the `create-story` template (step 2 only, no
-   filing). For each: size, and blocked-by by draft title. If you depart from the doc, mark it
-   `(deviation)` with a one-line reason.
-   **Never edit the requirements doc in place.** Answers from Discover and `(deviation)` notes that
-   belong in the doc are collected and written in step 5.
+1. **Orient.** Read `docs/requirements/README.md`, `BUILD-ORDER.md`, `releases/README.md` and the
+   release records, the epic folder if it exists (`epic.md`, `decisions.md`, stories,
+   `golden-cases.json`), and open cards (`gh issue list --state open --limit 200`), so nothing is
+   planned twice or against a decision. Read requirement files from the open release branch
+   (`git show origin/release/<version>:<path>`), else `main`.
+2. **Discover.** List what's unclear that would change what gets built. Ask Robert at most three
+   questions at a time. Answers that are decisions become `<KEY>-D<n>` entries in the epic's
+   `decisions.md`; architectural ones an ADR draft in `docs/adr/`.
+3. **Draft**, as files (nothing written yet):
+   - New epic: `EP-<Name>/epic.md` (scope, goals/non-goals, story list, release) and `decisions.md`,
+     with the epic key added to README's key list and a line in `BUILD-ORDER.md`.
+   - Stories and CRs with the `create-story` template (steps 1–3 only), each about a day of work or
+     less, in build order, numbered in the epic's ST/CR sequence. For each: Agent, Model, Size,
+     Release, Depends on.
+   - **Releases:** a release is what ships to production together, so each must be complete and
+     useful on its own. Big epics may split across releases at natural stopping points. The first
+     release defaults to the open one (`board.sh release`), or the next minor version if none is open.
+     A release that doesn't exist yet gets a `REL-<version>.md` draft (status Planned) from the
+     releases README template.
+   - Departures from what Robert said are marked `(deviation)` with a one-line reason.
 4. **Show the breakdown.**
    ```text
-   Epic: <title>
-   | # | Story | Release | Size | Blocked by |
-   |---|---|---|---|---|
-   | 1 | <title> | 0.3.0 | S | none |
-   | 2 | <title> | 0.3.0 | M | 1 |
-   | 3 | <title> | 0.4.0 | M | 2 |
+   EP-<Name>: <title>
+   | ID | Story | Agent | Model | Release | Size | Depends on |
+   |---|---|---|---|---|---|---|
+   | ST-01 | <title> | Back end | Sonnet | 0.3.0 | S | none |
+   | ST-02 | <title> | Front end | Opus | 0.3.0 | M | ST-01 |
    ```
-   Then each story's full body. Ask: **"File these?"** Robert may edit, merge, split or drop.
-   Nothing is created before yes.
-5. **Update the doc.** If Discover answers or deviations should be written into the doc, run
-   `update-requirements` once with all of them, as part of the same yes (show the doc diff alongside
-   the breakdown in step 4). It opens one PR into the open release (or `main`) and merges it. Nothing to
-   write → skip.
-6. **File, in order.** The epic first (`file-issue`, Type Epic, column Backlog). Then each story with
-   `file-issue`: parent = the epic, column Ready (Robert approved them), release = its version,
-   blockers = the numbers
-   `file-issue` returned for earlier stories. Never write a number you didn't get back from GitHub.
-7. **Hand off.**
+   Then each file in full (or the diff, for files that exist). Ask: **"File these?"** Robert may
+   edit, merge, split or drop. Nothing is written before yes.
+5. **Land the files.** One `update-requirements` run with every file from step 3 (Robert's yes
+   covers it; don't ask again). It opens one PR into the open release (or `main` if none) and merges it.
+6. **File the cards, in order.** The epic card first (`file-issue`, Type Epic, column Backlog, title
+   `EP-<Name>: <title>`, file `epic.md`). Then each story with `file-issue`: parent = the epic card,
+   column Ready (Robert approved them), its Release, Agent, Model, Size, and blockers = the numbers
+   `file-issue` returned for the stories it depends on. Never write a number you didn't get back.
+7. **Open the release if needed.** If stories were filed Ready for a version and no release branch
+   is open (`board.sh release` is empty), run `cut-release <that version>`. A release already open
+   for a different version → leave it; the later stories wait in Ready.
+8. **Hand off.**
    ```text
    Planned
-   - **<Epic> (#<n>)**: <k> stories across <releases>; <first> is ready to build.
+   - **EP-<Name> (#<n>)**: <k> stories across <releases>; <first> is ready to build.
+   - Requirements PR #<pr> merged into <base>.
    Steps the agent does
-   - build takes stories in order as blockers clear.
+   - the build/review loop takes stories in order as blockers clear.
    Steps you must do
-   - <merge requirements PR #<n> if you held it back | run cut-release <version> if no release is open | answer Decision #<n> | nothing required from you>
+   - <answer the question on #<n> | nothing required from you>
    ```

@@ -2,104 +2,87 @@
 name: create-story
 model: opus
 effort: high
-description: "Write one backlog item (story or defect) in plain language with testable acceptance criteria, show it to Robert, and file it on the board after he says yes. Also used by plan, defect and review to write follow-ups."
+description: "Write one story or change request as a C1X requirement file (EP-<Name>/ST-NN or CR-NN) in plain language with numbered acceptance criteria, show it to Robert, and after his yes land it through a requirements PR and file its card. Also used by plan, defect and review to write follow-ups."
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run and
-apply them to every message and to the issue text itself.
+apply them to every message and to the file itself.
 Adapted from DevStride's `create-story` and its spec-writing bar (MIT).
 
-Arguments: $ARGUMENTS — free text describing the work. Optional:
-`--parent #<epic>`, `--defect` (a bug, not new work), `--ready` (Robert already approved it),
-`deferred #<n>` (a follow-up from issue #n, filed straight to Backlog).
+Arguments: $ARGUMENTS — free text describing the work. Optional: `--epic EP-<Name>`,
+`--cr ST-NN` (a change request to that story), `--ready` (Robert already approved it),
+`deferred #<n>` (a follow-up from card #n, filed straight to Backlog), `--no-pr` (called by `plan`,
+which lands all its files in one PR).
 
 ## Goal
 
-Turn a rough idea into an issue that a builder with **no memory of this conversation** could build
-from, and that Robert can test in UAT without asking what "done" means. Plain words first,
-technical notes second.
+The **story file is the spec**. The card on the board only links to it. Write a file a build agent
+with **no memory of this conversation** can build from, and that Robert (or the QA agent) can check
+in UAT without asking what "done" means.
 
 ## Steps
 
 ### 0. Enough to act on?
 
-Need: what someone should be able to do (or what is broken), and why it matters. A fragment like
-"fix the tabs" → ask. At most three numbered questions, each saying why it matters. Never guess.
+Need: what someone should be able to do (or what changes), and why. A fragment like "fix the tabs"
+→ ask. At most three numbered questions, each saying why it matters. Never guess.
 
-### 1. Placement, asked up front
+### 1. Read before writing
 
-- **Parent epic.** List open epics (`gh project item-list <project> --owner <owner> --query "type:Epic is:open" --format json`)
-  and suggest the best fit, or "none."
-- **Column.** Backlog by default. Ready only with `--ready` or when Robert says so.
-- **Release.** Which release it ships in. Default for Ready work: the open release
-  (`board.sh release`). A defect found in UAT always goes into the open release. Backlog items may
-  have none yet.
-- **Size.** Your estimate: S (under half a day), M (about a day), L (more, so suggest splitting
-  into an epic with smaller stories).
+`docs/requirements/README.md` (templates, IDs, phone-first rules), `BUILD-ORDER.md`, and for the
+epic: `epic.md`, `decisions.md`, its existing stories and `golden-cases.json`. Read them **on the open
+release branch** (`git fetch origin && git show origin/release/<version>:<path>`), since that's where
+the newest requirements are. No release open → `main`.
 
-### 2. Draft
+### 2. Placement, asked up front
 
-**Title:** the outcome in everyday words, 8 words or fewer, no code names.
-Good: "Cut list uses the size you entered". Bad: "Fix PatternExportService dimensions".
+- **Epic.** Which `EP-<Name>` folder. Suggest the best fit; a new epic is `plan`'s job.
+- **Story or change request.** Changing something an earlier story built → CR naming that story
+  (`→ ST-02`) and a `## What changes` section.
+- **Number.** Stories and CRs share one sequence per epic: one above the highest `ST-NN` / `CR-NN`
+  file in the folder.
+- **Card fields.** Release (default for Ready work: the open release, `board.sh release`; Backlog may
+  have none), Agent (Back end / Front end), Model (Sonnet, or Opus for hard or large work), Size
+  (XS / S / M / L / XL; L or bigger → suggest splitting). Column Backlog, or Ready with `--ready` or
+  when Robert says so.
 
-**Body for a story:**
+### 3. Draft the file
 
-```markdown
-## What and why
-<2–3 sentences: who, what they can now do, why it matters. Wanted shape from plain-language.md.>
+Use the **Story template** from `docs/requirements/README.md` exactly (Intent "To … so the user can
+… because …", Definition of done, Verified when (3 checks), Requirements, Assumptions, Acceptance
+criteria numbered `ST-NN.AC<n>`, Questions, Implementation notes). Filename
+`ST-NN_<Short-Name>.md` (or `CR-NN_…`), title case words joined by `-`.
 
-## Acceptance criteria
-- [ ] When I <do something>, I see <result>.
-- [ ] <Each one testable by Robert in UAT, on desktop and on mobile where it matters.>
+**Quality bar:** every AC is a concrete test (Given/when/then), references golden-case IDs where the
+epic has them, and is checkable at both phone (375×812, touch) and desktop (1280×800) for a
+front-end story. A front-end story that doesn't say how it behaves on a phone isn't Ready. Never
+invent golden-case values; if one is needed and Robert hasn't given it, add it to Questions.
 
-## Not in this story
-- <Explicit scope decisions, e.g. "Metric units are a separate story.">
+### 4. Show it and ask once
 
-## Technical notes
-<Files, endpoints, data, or "Builder decides." Robert-writes parts go here as "Robert writes: <part>".>
+Show the file, its path and the card fields. Ask one question: **"File this?"** Robert may edit.
+**Nothing is written to the repo or the board before he says yes.**
 
-## Dependencies
-- Blocked by: #<n> <why> | none
-```
+Exception, `deferred #<n>`: follow-ups raised by agents during review are filed without asking:
+column Backlog, no release, Intent line ends with "(follow-up from #<n>)", same epic as #<n>.
 
-**Body for a defect (`--defect`):**
+### 5. Land the file
 
-```markdown
-## What happens
-## What should happen
-## Steps to reproduce
-1. ...
-## Where
-<page, desktop/mobile, browser>
-## Acceptance criteria
-- [ ] Following the steps above, I see <the right result>.
-- [ ] <A test that would have caught this exists.>
-```
+Unless `--no-pr`: run `update-requirements` with the new file (and the epic's `epic.md` story list
+row). It opens one PR into the open release (or `main`) and merges it after Robert's yes from step 4
+(don't ask twice).
 
-**Quality bar (implementation-ready):** criteria are concrete and testable, scope edges are
-explicit, and nothing about "done" is left to guesswork. A short story is fine. A vague one is not,
-at any length.
+### 6. File the card
 
-### 3. Show it and ask once
+`file-issue` with: title `EP-<Name>/ST-NN: <title>`, the file path, Type (Story or CR), Release,
+Agent, Model, Size, column, parent = the epic's card, blockers from **Depends on** (card numbers,
+looked up with `gh issue list --search "in:title EP-<Name>/ST-NN"`). Use only the number it returns.
 
-Show the title, body, parent, column, release and size. Ask one question: **"File this?"** Robert may edit.
-**Nothing is created before he says yes.**
-
-Exception, `deferred #<n>`: follow-ups raised by agents during review are filed without asking.
-Column is always Backlog with no release, body starts with `Follow-up from #<n>.`, parent is
-#<n>'s parent. Robert
-approves them later by moving them to Ready.
-
-### 4. File it
-
-Write the body to a temp file and run `file-issue` with title, body file, type (Story or Defect),
-size, column, release, parent and blockers. Use only the number it returns.
-
-### 5. Report
+### 7. Report
 
 ```text
 Filed
-- **<Title> (#<n>)** in <column>, release <version or "not set">, under <epic or "no epic">, size <S/M/L>.
+- **<Title> (#<n>)**: <path>, <column>, release <version or "not set">, <Agent>, <Model>, size <S>.
 Steps the agent does
 - <nothing further | build picks it up once it is Ready>
 Steps you must do
@@ -108,6 +91,7 @@ Steps you must do
 
 ## Floors
 
-- Never invent history or details the requester didn't give. Write the real request honestly.
-- Never put code names in the title or the "What and why" section.
+- Never edit a requirement file on `main` or a release branch; files land only through
+  `update-requirements` (a hook enforces this).
+- Never put code names in the Intent or Definition of done.
 - Never file without Robert's yes, except `deferred` follow-ups (always Backlog).
