@@ -11,6 +11,7 @@
 #   board.sh list <status-key> [<version>]        issue numbers in that column (optionally one release), lowest first
 #   board.sh ready [<version>]                    Ready issues, open, not blocked, no question label (optionally one release), lowest first
 #   board.sh release                              version of the one open release branch (empty if none)
+#   board.sh questions                            open issues waiting on Robert (the question label), lowest first
 #   board.sh parent <child#> <parent#>            make child a sub-issue of parent
 #   board.sh blocked-by <issue#> <blocker#>       mark issue as blocked by blocker
 #
@@ -148,6 +149,7 @@ case "$cmd" in
   get)        get_field "$1" "$2" ;;
   list)       list_status "$1" "${2:-}" ;;
   release)    current_release ;;
+  questions)  gh issue list --repo "$REPO" --state open --label "$(cfg questionLabel)" --limit 500 --json number --jq '.[].number' | sort -n ;;
   ready)
     # Not pickable: blocked by another issue, or waiting on a question to Robert (the question label).
     blocked="$( { gh issue list --repo "$REPO" --state open --search "is:blocked" --limit 500 --json number --jq '.[].number'
@@ -161,5 +163,5 @@ case "$cmd" in
   blocked-by)
     gh api -X POST "repos/$REPO/issues/$1/dependencies/blocked_by" -F issue_id="$(db_id "$2")" >/dev/null
     echo "#$1 is now blocked by #$2" ;;
-  *) sed -n '2,18p' "$0"; exit 1 ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
 esac
