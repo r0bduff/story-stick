@@ -1,11 +1,11 @@
 ---
 name: open-pr
-description: "Step: open (or update) the draft pull request for the current story branch into the open release branch (or main for a hotfix), linked to its issue, with a plain-language summary and the check receipt."
+description: "Step: open (or update) the PR for the current story or fix branch into the open release branch, titled and laid out the way C1X's agent rules require, with the Card line CR-06 reads, each acceptance criterion and its proof, and the check receipt."
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md` and `docs/story-stick/plain-language.md`.
 
-Arguments: $ARGUMENTS — the issue number, the receipt block from `run-checks`, and `--hotfix` for a hotfix.
+Arguments: $ARGUMENTS — the card number, the spec path, and the receipt block from `run-checks`.
 
 ## Verdict
 
@@ -13,21 +13,26 @@ Arguments: $ARGUMENTS — the issue number, the receipt block from `run-checks`,
 
 ## Steps
 
-1. **Base.** Story: the open release branch (`release/<board.sh release>`). `--hotfix`: `mainBranch`.
+1. **Base.** The open release branch (`release/<board.sh release>`).
 2. `git push -u origin HEAD`.
 3. **Already open?** `gh pr list --head <branch> --state open --json number,url,baseRefName`. If yes,
-   confirm its base is right (wrong base → `BLOCKED`), update its body (`gh pr edit <pr> --body-file`),
-   report `UPDATED`.
-4. **Write the body** in this order:
+   its base must be the release branch (wrong base → `BLOCKED`); update its body
+   (`gh pr edit <pr> --body-file`), report `UPDATED`.
+4. **Title:** `<EP-Name>/<ST-NN>: <story title>` (CR: `<EP-Name>/CR-NN: …`; defect: `DF-NNN: <title>`).
+5. **Body**, in this order:
    ```markdown
-   Story #<n> · Release <version>
+   Card: #<n>
+   Spec: <path> · Release <version>
 
    ## What changes for someone using the site
-   **<Bold outcome headline> (#<n>).** <What a person experiences now. What happened before.>
+   **<Bold outcome headline>.** <What a person experiences now. What happened before.>
 
    ## Acceptance criteria
-   - [x] <criterion>: <where it is met: file, test, or page>
-   - [ ] <criterion not met>: <why>
+   - [x] **ST-NN.AC1** <criterion>: <how it's proven: test name, or the stated manual check>
+   - [ ] **ST-NN.AC2** <criterion not met>: <why>
+
+   ## Screenshots
+   <front-end stories: every screen touched, phone 375×812 and desktop 1280×800; "back end, none" otherwise>
 
    ## Technical notes
    <files and approach, for an engineer reading on purpose>
@@ -38,7 +43,8 @@ Arguments: $ARGUMENTS — the issue number, the receipt block from `run-checks`,
    ## Risk and not done
    <anything skipped, uncertain or deferred; "none" if none>
    ```
-   Story PRs say `Story #<n>`, **not** `Closes #<n>`: the issue stays open until the release reaches
-   production, and the release PR closes it. A hotfix PR into `main` does use `Closes #<n>`.
-5. **Create as draft**: `gh pr create --draft --base <base> --title "<issue title> (#<n>)" --body-file <file>`.
-6. Read back with `gh pr view <pr> --json number,url,isDraft,baseRefName` and report the link.
+   The `Card: #<n>` line is required: CR-06 reads it to move the card to In UAT. Never write
+   `Closes #<n>`: the card closes when the release goes live.
+6. **Create:** `gh pr create --base <base> --title "<title>" --body-file <file>` (ready for review,
+   not draft: the review agent merges it).
+7. Read back with `gh pr view <pr> --json number,url,baseRefName` and report the link.

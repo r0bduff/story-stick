@@ -1,6 +1,7 @@
 // smoke.mjs - load UAT pages at desktop and mobile size, record errors, save screenshots.
 // Usage: node .claude/scripts/smoke.mjs <baseUrl> <outDir> <path> [<path> ...]
-// Behind Cloudflare Access, set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (a service token).
+// Behind Cloudflare Access: C1X_UAT_CF_ACCESS_CLIENT_ID and C1X_UAT_CF_ACCESS_CLIENT_SECRET (a service
+// token; see C1X docs/qa/README.md). Never printed. CF_ACCESS_CLIENT_ID/SECRET still work as fallbacks.
 // Needs Playwright once per machine: npm i -D playwright && npx playwright install chromium
 // Prints one JSON summary. Exit code 0 = every page loaded with no errors, 1 = something failed.
 import { chromium } from 'playwright';
@@ -15,20 +16,23 @@ if (!baseUrl || !outDir || paths.length === 0) {
 mkdirSync(outDir, { recursive: true });
 
 const headers = {};
-if (process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET) {
-  headers['CF-Access-Client-Id'] = process.env.CF_ACCESS_CLIENT_ID;
-  headers['CF-Access-Client-Secret'] = process.env.CF_ACCESS_CLIENT_SECRET;
+const cfId = process.env.C1X_UAT_CF_ACCESS_CLIENT_ID || process.env.CF_ACCESS_CLIENT_ID;
+const cfSecret = process.env.C1X_UAT_CF_ACCESS_CLIENT_SECRET || process.env.CF_ACCESS_CLIENT_SECRET;
+if (cfId && cfSecret) {
+  headers['CF-Access-Client-Id'] = cfId;
+  headers['CF-Access-Client-Secret'] = cfSecret;
 }
 
+// C1X README "Phones first": phone 375×812 with touch, desktop 1280×800.
 const viewports = {
-  desktop: { width: 1440, height: 900 },
-  mobile: { width: 390, height: 844 },
+  phone: { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true },
+  desktop: { viewport: { width: 1280, height: 800 } },
 };
 
 const browser = await chromium.launch();
 const results = [];
-for (const [label, viewport] of Object.entries(viewports)) {
-  const context = await browser.newContext({ viewport, extraHTTPHeaders: headers });
+for (const [label, options] of Object.entries(viewports)) {
+  const context = await browser.newContext({ ...options, extraHTTPHeaders: headers });
   for (const path of paths) {
     const page = await context.newPage();
     const errors = [];

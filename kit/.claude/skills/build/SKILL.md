@@ -2,50 +2,72 @@
 name: build
 model: sonnet
 effort: high
-description: "Workflow: take the next Ready issue in the open release (or a sent-back one), build it on a linked branch, run checks, open a draft PR, record what was built, and move the card to In Review."
+description: "Workflow: take the next Ready card in the open release (or a sent-back one), build its story file on story/<EP>/<ST-NN> or fix/DF-NNN per C1X's agent rules, run checks, fill in the story's implementation notes, open the PR into the release branch, and move the card to In review."
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run.
 Adapted from DevStride's Build workflow (MIT): start → build → hand to review.
 
-Arguments: $ARGUMENTS — an issue number, or nothing for the next one in the open release.
+Arguments: $ARGUMENTS — a card number, or nothing for the next one in the open release.
+
+**C1X's agent rules apply in full:** `docs/requirements/README.md` → "Agent rules" (1–10) and
+"Phones first". This skill is how they're carried out; where they differ, the README wins.
 
 ## Steps
 
 | # | Step | On failure |
 |---|---|---|
 | 1 | `claim` | NOTHING READY / TAKEN / NOT READY → report and stop |
-| 2 | `branch` | stop; report what blocks it |
-| 3 | Read the work | unclear → `record-decision`, stop |
-| 4 | Implement | needs a choice → `record-decision`, stop |
-| 5 | `run-checks` | fix and re-run up to 3 times; still failing → `move-card needsRobert`, stop |
-| 6 | `open-pr` | stop; report |
-| 7 | `update-issue` | report, continue |
-| 8 | `move-card <n> inReview` | report |
-| 9 | Recap | — |
+| 2 | Model check | report only |
+| 3 | `branch` | stop; report what blocks it |
+| 4 | Read the work | unclear → `record-decision`, stop |
+| 5 | Implement | needs a choice → `record-decision`, stop |
+| 6 | `run-checks` | fix and re-run up to 3 times; still failing → `record-decision` with the failure, stop |
+| 7 | Implementation notes | — |
+| 8 | `open-pr` | stop; report |
+| 9 | `move-card <n> inReview` | report |
+| 10 | Recap | — |
 
-### 3. Read the work
+### 2. Model check
 
-The issue body, every comment, linked decision records (Accepted only), the parent epic, and
-blocking issues that are done. **Sent back** (a PR already exists): also read the latest review
-comment; the fix list there is the work.
+The card's **Model** field (Sonnet / Opus) says which model should build it. If this session runs a
+different one, say so in the recap (the loop starts each build on the card's model; a hand-started
+build just reports it).
 
-### 4. Implement
+### 4. Read the work
 
-- Build exactly what the acceptance criteria say. Anything extra is a follow-up
-  (`create-story deferred #<n>`), not scope creep.
-- Write or update tests that would fail if a criterion broke.
-- Commit in small steps; messages say what changed and end with `Refs #<n>`.
-- **Robert-writes parts.** If the technical notes say `Robert writes: <part>`, build everything
-  around it (setup, wiring, types, tests), leave that part as a clear stub with a TODO describing
-  inputs, outputs and the tests it must pass, open the PR, and move the card to Needs Robert with
-  "Ready for you to write <part>". Don't write it for him.
+Exactly the README's read set: `CLAUDE.md`, the epic's `epic.md` and `decisions.md`, the story (or
+CR, or defect) file, its golden cases, and the design-doc sections it cites. For a CR, also the
+story it changes. **Sent back** (a PR already exists): also the latest review comment on the PR;
+its fix list is the work. Nothing else unless the story needs it.
 
-### 9. Recap
+### 5. Implement
+
+- Build only what the story says. Anything else is a follow-up (`create-story deferred #<n>`).
+- **Lane:** the card's Agent field. Back end stays out of `web/` (unless the story names a `web/`
+  file); Front end works in `web/`. Respect the layer rules in `CLAUDE.md`.
+- **Tests prove the ACs:** each AC gets a test named after it (`ST02_AC3_…`, `DF007_…`); golden cases
+  are loaded from `golden-cases.json`, never copied. Front-end stories add Playwright tests at phone
+  (375×812, touch) and desktop (1280×800) and take screenshots of every screen touched, both sizes.
+- A defect fix adds a test that fails without it, and the golden case the defect file asks for.
+- Never change requirement text, golden-case expected values or decisions. If one looks wrong:
+  `record-decision`, stop.
+- Commit in small steps; messages say what changed and end with `Card: #<n>`.
+- Keep usage lean (README rule 10): no brainstorming or plan-writing skills, no subagents per task,
+  quiet test output, don't poll CI.
+
+### 7. Implementation notes
+
+Fill the story file's `## Implementation notes` on this branch (the only part of a requirement file
+a build agent edits): what was built, decisions you made that the story left open, anything not
+done and why, and the tests that prove each AC. A defect: fill `## Fix notes` and set
+`Fixed in build` to "pending UAT".
+
+### 10. Recap
 
 ```text
 Built
-- **<Outcome headline> (#<n>).** <now / before>
+- **<Outcome headline> (<EP>/<ST-NN>, #<n>).** <now / before>
 Checked
 - <each check: passed / failed / not run / not configured>
 Next

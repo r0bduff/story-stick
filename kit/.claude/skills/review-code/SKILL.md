@@ -9,20 +9,24 @@ Arguments: $ARGUMENTS — the PR number.
 
 ## Verdict
 
-`REVIEW: PASS | FIXED <k> | SENT BACK <reason> | NEEDS ROBERT <question>`
+`REVIEW: PASS | FIXED <k> | SENT BACK <reason> | QUESTION <question>`
 
 ## Who may review
 
 The reviewer must not be the session that built it. Compare `$STORY_STICK_AGENT` (or this run's session
-name) with the issue's `Agent` field. Same → stop and say a fresh agent must review.
+name) with the card's `Claimed by` field. Same → stop and say a fresh agent must review.
 
 ## Steps
 
 1. **Check out the PR branch.** `gh pr checkout <pr>`, then `git fetch origin`.
 
-2. **Acceptance criteria (ours; the built-in review doesn't know them).** Read the linked issue
-   (`gh pr view <pr> --json closingIssuesReferences`). For each criterion, find the evidence (a
-   file, a test, or a page). No evidence = not met = **must fix**.
+2. **Acceptance criteria (ours; the built-in review doesn't know them).** The PR's `Card: #<n>` and
+   `Spec:` lines give the card and the requirement file; read the file on the PR branch (its ACs,
+   numbered `ST-NN.AC<n>`, and "Verified when"), plus its golden cases. For each AC, find the
+   evidence: a test named after it, or for UI a stated manual check and screenshots at phone and
+   desktop. No evidence = not met = **must fix**. Also check C1X's agent rules: the story's
+   `## Implementation notes` are filled; no requirement text, golden-case value or decision was
+   changed; a Back end card stayed out of `web/`; tests load golden cases from JSON.
 
 3. **Code review (built in).** Run Claude Code's bundled `code-review` skill on the PR:
    `/code-review high <pr>`. It reports correctness bugs and follows the repo's `REVIEW.md`. Wait for
@@ -48,7 +52,7 @@ name) with the issue's `Agent` field. Same → stop and say a fresh agent must r
 6. **Act:**
    - Must-fix you can fix confidently → fix on the branch, commit, run `run-checks`. `FIXED <k>`.
      If a security fix was made, run `security-check` again.
-   - Must-fix that needs a design choice → `record-decision`, `NEEDS ROBERT`.
+   - Must-fix that needs a design choice → `record-decision`, `QUESTION`.
    - Must-fix too big for here → `SENT BACK`, with exactly what to change.
    - Should-fix: fix if small; otherwise `create-story deferred #<n>`.
    - Notes: mention only.
