@@ -1,39 +1,38 @@
 ---
 name: hotfix
-description: "Workflow: for an urgent production bug that can't wait for the next release, fix it on a branch off main, have it reviewed, let Robert merge it to production, then carry the fix into the open release branch."
+description: "Workflow: an urgent bug on the live site gets a patch release the C1X way: a defect file and card, release/<x.y.z+1> from main, the fix through the normal build/review loop and UAT, then ship-release."
 model: sonnet
 effort: high
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run.
+C1X: "Live defects get a patch release (`release/0.x.1` from `main`) through the same steps."
 
-Arguments: $ARGUMENTS — what is broken in production, or an existing defect issue number.
+Arguments: $ARGUMENTS — the defect (`DF-NNN` / card number) or what's broken on the live site.
 
-Use sparingly. Anything that can wait goes through `defect` into the open release.
+**Roll back first if production is badly broken.** Tell Robert the rollback from
+`docs/requirements/releases/README.md` (Branch flow step 8: set `APP_IMAGE` to the previous version
+on the VM and force an update). Agents never touch the VM.
 
 ## Steps
 
-1. **Capture.** No issue yet → `create-story --defect --ready` with Release `hotfix`. Robert approves
-   as usual.
-2. **Start.** `board.sh set <n> Agent <session>`, `board.sh status <n> inProgress`,
-   `branch <n> --hotfix` (off `main`).
-3. **Fix** the smallest change that solves it, plus a test that fails without it. No other changes.
-4. `run-checks`, then `open-pr <n> --hotfix` (into `main`, with `Closes #<n>`),
-   `move-card <n> inReview`.
-5. **Review** in a fresh session: `review <pr>`. For a PR into `main`, review stops after
-   `review-code` passes and hands it to Robert to merge; agents never merge into `main`.
-6. **After Robert merges** (re-run `hotfix <n>` to continue):
-   - Confirm the production deploy succeeded for the merge commit and `productionUrl` responds.
-   - Tag it `<tagPrefix><last version>.<patch+1>` (e.g. `v0.2.1`) on the merge commit and push the tag.
-   - **Carry it into the open release** if there is one: PR `Merge main into release/<version>`,
-     `run-checks`, merge, `deploy-uat`, `smoke-check`.
+1. **Capture.** No defect yet → `defect <description> live`. It files `DF-NNN` with a card.
+2. **Patch release.** Version = latest production tag with patch + 1 (`0.2.0` → `0.2.1`).
+   `cut-release <patch version>` (it opens alongside a minor release if one is open). Set the defect
+   card's Release to it and move it to Ready (Robert asked for the fix by running this).
+3. **Fix.** The build/review loop picks it up like any card: `fix/DF-NNN` off the patch branch,
+   PR into it, review merges, UAT. While a newer minor release branch is open, UAT deploys of the
+   patch use the Deploy to UAT button (CR-06 only auto-deploys the newest branch); `deploy-uat`
+   handles that.
+4. **Ship.** After Robert checks it in UAT: `ship-release` (it targets the open release; with two
+   open, name the patch version). After it's live, `ship-release finish` merges `main` into the
+   other open release branch so the fix is carried forward.
 
 ## Recap
 
 ```text
 Hotfix
-- **<what works again> (#<n>)**: <live as v<x.y.z> | waiting for your merge: <PR link>>
-- <carried into release/<version> as <rc tag> | no open release>
+- **<what works again> (DF-NNN, #<n>)**: <in UAT as <rc> | waiting for your merge: <PR link> | live as v<x.y.z>>
 Steps you must do
-- <merge <PR link> | nothing required from you>
+- <check it in UAT | merge the release PR | nothing required from you>
 ```

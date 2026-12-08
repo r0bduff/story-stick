@@ -16,12 +16,12 @@ Arguments: $ARGUMENTS — optional "since <date>" for recently done (default 7 d
    then the one fact that matters.
 
 ```text
-Board at <time> · Open release <version>: <accepted>/<total> accepted, latest <rc tag>
+Board at <time> · Open release <version> (<REL status>): <in UAT>/<total> in UAT, latest <rc tag>
 
 Needs you (<k>)
-- **<title> (#n)**: <the question in one sentence> → <decision link>
+- **<title> (#n)**: question: <the question in one sentence> → <card link>
 - **<title> (#n)**: in UAT since <rc tag>, test at <uat.url>
-- Release <version> is ready to ship (every story Accepted): run ship-release
+- Release <version> is ready to ship (every card In UAT): run ship-release
 
 In progress (<k>)
 - **<title> (#n)**: <building | in review>, <agent>, updated <when>
