@@ -5,72 +5,76 @@
 > one marked-out process that every story follows, whichever agent picks it up.
 
 **Story Stick is a Claude Code skill kit for running a one-person dev team on GitHub.** You write
-requirements and make the decisions. Agents plan stories, build them, review each other's work,
-and put every finished story in front of you in UAT straight away. Production only changes when
-you say the release is ready.
+requirements and make the decisions. Agents build stories, review each other's work, merge them
+into the open release and put each one in front of you in UAT straight away. Production only
+changes when you approve a release candidate and merge the release.
 
-It was built for [Cut Once (C1X)](https://c1x.duffhome.net) and borrows heavily (with credit) from
-DevStride's Claude Code plugin and Anthropic's security review.
+It is built for [Cut Once (C1X)](https://c1x.duffhome.net) and carries out C1X's own process: its
+requirement files, release records, release gate and UAT/publish workflows. It borrows heavily
+(with credit) from DevStride's Claude Code plugin and Anthropic's security review.
 
 ## What it gives you
 
-- **One place to see everything:** a GitHub Project board where every card is a story, defect or
-  decision, and every agent moves cards as it works.
-- **Plain-language stories:** `create-story` and `plan` turn rough ideas and requirement docs into
-  issues with testable acceptance criteria, and ask before filing anything.
-- **Separate build and review:** one session builds, another reviews against the acceptance
-  criteria with Claude Code's built-in code review, plus a security review whenever APIs,
-  endpoints, auth or config change.
-- **Test as you go:** every reviewed story merges into the open `release/x.y.z` branch and deploys
-  to UAT as the next release candidate (`rc.1`, `rc.2`, ...). No waiting for a whole epic.
-- **Simple production:** a release ships only when every story in it is Accepted. One merge, one
-  deploy, one tag, and every card moves to Done.
-- **No leftover docs:** requirements and decision records change only through a PR into the open
-  release. A hook stops agents editing them anywhere else, and a release won't ship with one pending.
-- **Escape hatches:** pull a story back out of a release, or hotfix production without waiting.
-- **Writing you can read:** recaps, PR comments and release notes say what changed for a person
-  using the site, and every handoff lists exactly what you need to do.
+- **Requirement files are the spec:** `plan`, `create-story` and `defect` write C1X's epic, story,
+  change-request and defect files with numbered acceptance criteria, ask before filing anything, and
+  give each a card on the board that links to its file.
+- **No leftover docs:** requirement files and ADRs change only through a PR into the open release.
+  A hook stops agents editing them anywhere else, and a release won't ship with one pending.
+- **Hands-off build and review:** one session builds a Ready card on `story/<EP>/<ST-NN>`, another
+  reviews it against the ACs with Claude Code's built-in code review (plus a security review when
+  APIs, auth or config change) and merges it into the release branch.
+- **Test as you go:** every merge deploys UAT as the next release candidate, checked against
+  `c1x-uat.duffhome.net/api/v1/health` and the UAT tests at phone and desktop size.
+- **Simple production:** you approve an rc; `ship-release` writes the release notes and CHANGELOG,
+  marks the REL record Approved and opens the release PR; you merge it and `publish.yml` does the rest.
+- **Questions, not guesses:** an agent that's unsure comments on the card, adds the `question` label
+  and stops.
+- **Escape hatches:** pull a story back out of a release, or patch production with a hotfix release.
 
 ## Commands
 
 | You want to | Run |
 |---|---|
-| Plan a feature from a requirements doc | `/plan docs/requirements/<file>.md` |
-| Change a requirements doc (any release) | `/update-requirements <what to change>` |
-| Add one story | `/create-story <what you want>` |
-| Report a bug | `/defect <what's wrong>` |
-| Open the next release | `/cut-release` |
-| Build the next ready story | `/build` |
-| Review, merge and send to UAT (fresh session) | `/review` |
+| Plan an epic or feature | `/plan docs/requirements/EP-<Name>/` or `/plan <description>` |
+| Add one story or change request | `/create-story <what you want>` |
+| Report a bug | `/defect <what's wrong>` (add `live` for production) |
+| Ship the open release | `/ship-release`, merge the PR, then `/ship-release finish` |
+| Change a requirement file (any release) | `/update-requirements <what to change>` |
 | See where everything stands | `/status` |
+| Fix production with a patch release | `/hotfix <what's broken>` |
 | Pull a story out of the release | `/revert-story <#>` |
-| Ship the release | `/ship-release`, merge the PR, then `/ship-release finish` |
-| Fix production right now | `/hotfix <what's broken>` |
-| Write release notes | `/release-notes` |
+| Build / review one card by hand | `/build [#]`, then `/review` in a fresh session |
+| Open a release by hand | `/cut-release <version>` (`plan` does it when needed) |
 
-## Install into a project
+## Install into C1X
 
 ```bash
-git clone <this repo> story-stick
-cd your-project && git checkout -b chore/story-stick
+git clone https://github.com/r0bduff/story-stick
+cd c1x && git checkout -b chore/story-stick origin/release/<open version>
 ../story-stick/install.sh .
 ```
 
-Then follow **One-time setup** in `docs/story-stick/workflow.md` (installed into your project):
-board columns and fields, `.claude/story-stick.json`, the UAT deploy workflow, Playwright.
+Then follow **One-time setup** in `docs/story-stick/workflow.md` (installed into C1X): board column
+and fields, the `question` label, UAT access variables, Playwright.
+
+**C1X doc lines to change in the same PR** (they describe the old rules):
+- `docs/requirements/README.md` → Agent rules 6–7 and the Board columns table: the review agent
+  merges story and fix PRs into the release branch; In UAT / Done are moved by `review` /
+  `ship-release finish` until CR-06 ships.
+- `docs/requirements/README.md` → Branches, `releases/README.md` → Branch flow, `CLAUDE.md` §1a:
+  requirement and ADR changes go through a PR into the open release (not straight to `main`).
+- `CLAUDE.md` per-story workflow step 5: the review agent merges; Robert merges the release PR.
 
 ## Layout
 
 ```
-kit/                         copied into your project by install.sh
-  .claude/story-stick.json   repo, branches, board, checks, UAT and production settings
-  .claude/scripts/           board.sh (every board read/write), smoke.mjs (UAT page check),
-                             guard-docs.mjs (hook: doc edits only through a PR)
-  .claude/skills/            workflows, writers and step skills
+kit/                         copied into C1X by install.sh
+  .claude/story-stick.json   repo, board names, checks, UAT and production settings
+  .claude/scripts/           board.sh (every board read/write), smoke.mjs (UAT page screenshots),
+                             guard-docs.mjs (hook: requirement edits only on req/story/fix/qa branches)
+  .claude/skills/            workflows and step skills
   docs/story-stick/          workflow (diagrams + setup), rules, plain-language guide
-  docs/decisions/            decision record template
   REVIEW.md                  rules the built-in /code-review follows
-templates/deploy-uat.yml     GitHub Actions workflow: release branch → UAT release candidate
 install.sh
 install-hook.mjs             adds the guard hook to .claude/settings.json (used by install.sh)
 tests/                       node --test tests/
@@ -79,15 +83,12 @@ THIRD_PARTY_NOTICES.md       DevStride and Anthropic MIT notices
 
 ## Check before trusting
 
-Written without access to a live board, so treat the first run of each piece as a test:
+The skills were written against C1X's files and live board but haven't run on it yet, so treat the
+first run of each piece as a test:
 
-- `board.sh` was tested against a stand-in for `gh`. Try `.claude/scripts/board.sh get <issue#> Status`
-  on a real issue first.
+- Try `.claude/scripts/board.sh get <card#> Status` on a real card first, after the setup fields exist.
 - `board.sh blocked-by` uses GitHub's issue-dependencies REST endpoint. If it errors, set the
   dependency in the issue sidebar instead.
-- The check commands in `story-stick.json` are guesses for a C# API with an Angular `web/` folder.
-- `templates/deploy-uat.yml` needs your real build and deploy steps. If you copied it before the
-  requirements-PR change, add its "Skip doc-only changes" step by hand: `install.sh` never
-  overwrites your copy. Without it, a requirements merge just deploys an extra candidate.
 - The docs guard hook only sees Claude Code's file edits. Try editing `docs/requirements/` on
   `main` once and check it is refused.
+- Until CR-06 ships, `deploy-uat` presses Deploy to UAT itself and `review` moves cards to In UAT.

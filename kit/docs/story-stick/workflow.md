@@ -1,12 +1,13 @@
 # Story Stick workflow
 
-How work moves from an idea to production, who does what, and which skill runs each part.
-Built on GitHub Issues, a GitHub Project board and release branches, with ideas borrowed from
-DevStride's delivery loop.
+How C1X work moves from an idea to production, who does what, and which skill runs each part.
+It carries out C1X's own process (`docs/requirements/README.md`, `docs/requirements/releases/README.md`)
+on GitHub Issues, a GitHub Project board and release branches, with ideas borrowed from DevStride's
+delivery loop.
 
-**The short version:** every story lands in UAT as soon as it's reviewed and merged into the open
-release branch. You test as the release builds up. Production changes only when you ship the
-whole release.
+**The short version:** you plan and approve. Every Ready card is built, reviewed and merged into the
+open release branch by agents, and lands in UAT on its own. You test as the release builds up, approve
+a release candidate, and merge the release PR. Production changes only then.
 
 ## Branches
 
@@ -15,150 +16,147 @@ gitGraph
   commit id: "v0.2.0"
   branch release/0.3.0
   checkout release/0.3.0
-  branch 41-folder-tabs
-  commit id: "#41 work"
+  commit id: "set version → rc.1"
+  branch story/EP-Tote-Wall/ST-01
+  commit id: "ST-01 work"
   checkout release/0.3.0
-  merge 41-folder-tabs id: "rc.1 → UAT"
-  branch 42-cut-list-size
-  commit id: "#42 work"
+  merge story/EP-Tote-Wall/ST-01 id: "rc.2 → UAT"
+  branch req/tote-wall-answers
+  commit id: "docs"
   checkout release/0.3.0
-  merge 42-cut-list-size id: "rc.2 → UAT"
-  branch 43-fix-tabs-mobile
-  commit id: "#43 UAT fix"
+  merge req/tote-wall-answers id: "docs: no deploy"
+  branch fix/DF-004
+  commit id: "DF-004 fix"
   checkout release/0.3.0
-  merge 43-fix-tabs-mobile id: "rc.3 → UAT"
+  merge fix/DF-004 id: "rc.3 → UAT"
   checkout main
   merge release/0.3.0 id: "v0.3.0 live"
 ```
 
-- **One open release at a time**, `release/x.y.z`, cut from `main` by `cut-release`.
-- **Story branches** start from the release branch and merge back into it after review.
-- **Each merge deploys UAT automatically** as the next release candidate (`v0.3.0-rc.N`).
-- **Shipping** merges the release into `main` (`ship-release`). Production deploys, every story
-  in it closes, and the version is tagged.
-- **Escape hatches:** `revert-story` pulls a merged story back out of the release;
-  `hotfix` fixes urgent production bugs off `main` and carries the fix into the open release.
+- **One open release at a time**, `release/<version>`, cut from `main` by `cut-release` (which `plan`
+  runs when needed). A patch release for a live defect may be open alongside it.
+- **Story and fix branches** (`story/<EP>/<ST-NN>`, `fix/DF-NNN`) start from the release branch and
+  merge back into it after review. **The review agent merges them** (Robert, 2026-12-07).
+- **Requirement changes** go through `req/<slug>` PRs into the release branch (Robert, 2026-12-07),
+  even when they plan a later release. Docs-only merges don't deploy.
+- **Each code merge deploys UAT** as the next release candidate (`0.3.0-rc.N`): automatically once
+  CR-06 ships, by the Deploy to UAT button (pressed by `deploy-uat`) until then.
+- **Shipping:** you approve an rc, `ship-release` opens `release/<version>` → `main`, you merge it,
+  `publish.yml` tags `v<version>` and deploys.
 
 ## The board
 
 ```mermaid
 flowchart TD
-  B["Backlog<br/><i>create-story / plan: agent drafts, you approve</i>"]:::agent
-  R["Ready<br/><i>spec'd, release set, unblocked</i>"]:::neutral
-  P["In Progress<br/><i>build: claim, branch, code, PR</i>"]:::agent
-  V["In Review<br/><i>review: code + security, merge to release</i>"]:::agent
+  B["Backlog<br/><i>plan / create-story / defect: agent drafts, you approve</i>"]:::agent
+  R["Ready<br/><i>approved, release set, unblocked</i>"]:::neutral
+  P["In progress<br/><i>build: claim, branch, code, PR</i>"]:::agent
+  V["In review<br/><i>review: code + security, merge to release</i>"]:::agent
   U["In UAT<br/><i>you test the release candidate</i>"]:::you
-  A["Accepted<br/><i>you're happy with it</i>"]:::you
-  D["Done<br/><i>release shipped to production</i>"]:::neutral
-  N["Needs Robert<br/><i>decisions, questions</i>"]:::you
-  B --> R --> P --> V --> U --> A --> D
-  V -- fails --> P
-  U -- "problem → new defect card" --> R
-  P -.-> N
-  V -.-> N
-  N -.-> R
+  D["Done<br/><i>release live in production</i>"]:::neutral
+  B --> R --> P --> V --> U --> D
+  V -- "sent back" --> P
+  U -- "problem → defect card" --> R
   classDef agent fill:#EEEDFE,stroke:#534AB7,color:#3C3489
   classDef you fill:#E1F5EE,stroke:#0F6E56,color:#085041
   classDef neutral fill:#F1EFE8,stroke:#5F5E5A,color:#444441
 ```
 
-| Column | Meaning | Who moves it out |
+| Column | Meaning | Who moves it there |
 |---|---|---|
-| Backlog | Captured, not yet approved, may have no release | Robert (to Ready) |
-| Ready | Acceptance criteria written, release set, nothing blocking | `build` (claims it) |
-| In Progress | An agent is building it on a story branch | `build` (to In Review) |
-| In Review | Draft PR into the release branch, reviewed in a separate session | `review` (to In UAT, or back) |
-| In UAT | Merged and deployed to UAT as a release candidate | Robert (to Accepted) |
-| Accepted | Robert tested it in UAT and is happy | `ship-release` (Done, via the release PR) |
-| Needs Robert | A decision or question is waiting | Robert (answers, moves back) |
-| Done | Live in production; the issue closed itself | nobody |
+| Backlog | Written, not approved to build | `plan`, `create-story`, `defect` |
+| Ready | Approved and marked for a release | Robert (or `plan` / `create-story` with his yes) |
+| In progress | An agent is building it | `build` (claim) |
+| In review | PR open into the release branch | `build` |
+| In UAT | Merged and deployed to UAT as an rc | CR-06's deploy workflow (`review` until CR-06 ships) |
+| Done | Its release is live | CR-06's publish workflow (`ship-release finish` until then) |
 
-Board settings (Project → Settings → Workflows): **Auto-add to project** with filter `is:issue`,
-and **Item closed → Done**. Leave **Pull request merged** off: story PRs merge into the release
-branch long before they're live. Blocked issues show a Blocked icon; there is no Blocked column.
+**Questions** don't have a column: the agent comments on the card, adds the `question` label and
+stops. You answer on the card and remove the label. Blocked cards show GitHub's Blocked icon.
 
-Fields: **Status** (columns above), **Type** (Epic / Story / Defect / Chore / Decision),
-**Size** (S / M / L), **Release** (text, e.g. `0.3.0`, or `hotfix`), **Agent** (text: which
-session claimed it).
+**Fields:** Type (Epic / Story / CR / Defect), Release (single select, e.g. `0.3.0`), Agent
+(Back end / Front end: which folders a build may touch), Model (Sonnet / Opus: which model builds
+it), Size (XS–XL), Claimed by (text: which agent session holds it). Epics are parent cards.
+
+Board settings (Project → Settings → Workflows): **Auto-add to project** with filter `is:issue`.
+Leave **Item closed → Done** on. Leave **Pull request merged** off: story PRs merge into the release
+branch long before they're live.
+
+## Who starts what
+
+| You run | It runs on its own |
+|---|---|
+| `plan` (an epic or feature) | `cut-release` when it files Ready work and no release is open |
+| `create-story`, `defect` | `update-requirements` to land the files; `file-issue` for the card |
+| — | `build` → `review` for every Ready card (the loop) |
+| `ship-release` (approve an rc, then merge the PR) | `ship-release finish` work: Released record, cards, branch cleanup |
+
+Also there when you need them: `status`, `hotfix`, `revert-story`, `update-requirements`.
 
 ## Skill tree
 
-Workflows are what you run. Step skills are small, single-job pieces the workflows share.
+Workflows are what you run (or the loop runs). Step skills are single-job pieces they share.
 
-| Step skill | plan | build | review | defect | hotfix | revert-story | ship-release |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `create-story` (writer) | ● | | ● | ● | ● | | |
-| `file-issue` | ● | | | ● | ● | | |
-| `claim` | | ● | | | | | |
-| `move-card` | | ● | ● | | ● | ● | |
-| `branch` | | ● | | | ● | | |
-| `run-checks` | | ● | ● | | ● | ● | ● |
-| `open-pr` | | ● | | | ● | | |
-| `update-issue` | | ● | | | ● | | |
-| `review-code` (acceptance criteria + built-in `/code-review`) | | | ● | | ● | | |
-| `security-check` (APIs, auth, config, deploy) | | | ● | | ● | | |
-| `deploy-uat` | | | ● | | ● | ● | ● |
-| `smoke-check` | | | ● | | ● | ● | ● |
-| `record-decision` | any workflow, whenever a question comes up | | | | | | |
-| `update-requirements` | ● | | | | | | |
-
-`update-requirements` is also a workflow you can type: it changes a requirements doc or decision
-record through a PR into the open release (or `main`). `ship-release` won't ship while one of
-those PRs, a `req/` branch or an uncommitted doc change is outstanding.
-
-Also: `cut-release` (open the next release), `status` (uses `read-board`), and `release-notes`
-(only when you ask).
+| Step skill | plan | create-story | defect | build | review | ship-release | hotfix | revert-story |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `update-requirements` | ● | ● | ● | | | ● | | |
+| `file-issue` | ● | ● | ● | | | | | |
+| `cut-release` | ● | | | | | | ● | |
+| `claim` | | | | ● | | | | |
+| `branch` | | | | ● | | | | |
+| `run-checks` | | | | ● | ● | ● | | ● |
+| `open-pr` | | | | ● | | | | |
+| `move-card` | | | | ● | ● | ● | | ● |
+| `review-code` (ACs + built-in `/code-review`) | | | | | ● | | | |
+| `security-check` (APIs, auth, config, deploy) | | | | | ● | | | |
+| `deploy-uat` | | | | | ● | ● | | ● |
+| `smoke-check` | | | | | ● | ● | | ● |
+| `record-decision` (question label) | any workflow, whenever a question comes up | | | | | | | |
 
 ## A story's life
 
-1. **Planned.** `plan` (from a doc in `docs/requirements/`) or `create-story` writes the issue in
-   plain language, sets its release, shows it to you, and files it after you approve. Anything
-   that changes the requirements doc goes in through a `req/` PR into the open release
-   (`update-requirements`), even when it's planning a later release.
-2. **Started.** `build` takes the lowest-numbered Ready story in the open release that isn't
-   blocked, claims it, and branches off `release/<version>`.
-3. **PR.** `build` opens a draft PR into the release branch, attaches check output, rewrites the
-   issue to say what was actually built, and moves the card to In Review.
-4. **Reviewed and merged.** `review`, in a fresh session, checks the acceptance criteria, runs
-   Claude Code's built-in code review, adds a security review when APIs, endpoints, auth or config
-   change, merges into the release branch, waits for the automatic UAT deploy, smoke-checks the
-   new release candidate and moves the card to In UAT.
-5. **Accepted.** You test in UAT and move the card to Accepted. A problem becomes a new defect
-   card in the same release, or `revert-story` pulls the story out.
-6. **Shipped.** When every story in the release is Accepted, `ship-release` opens the release PR.
-   You merge it, production deploys, the stories close and their cards go to Done.
-
-## Your touch points
-
-- **Approve** plans and new stories before they're filed.
-- **Answer** cards in Needs Robert.
-- **Test** in UAT and move cards to Accepted.
-- **Ship:** say when, then merge the release PR.
-
-Run `status` any time for a one-screen summary.
+1. **Planned.** `plan` or `create-story` writes `EP-<Name>/ST-NN_<Name>.md` with C1X's template,
+   shows it to you, lands it through a `req/` PR into the open release, and files its card.
+2. **Started.** `build` claims the first Ready card in the open release (BUILD-ORDER breaks ties),
+   branches `story/<EP>/<ST-NN>` off `release/<version>`.
+3. **PR.** `build` follows C1X's agent rules, fills the story's Implementation notes, opens the PR
+   `<EP>/<ST-NN>: <title>` with `Card: #<n>`, and moves the card to In review.
+4. **Reviewed and merged.** `review`, in a fresh session, checks the ACs, runs Claude Code's built-in
+   code review and a security review when APIs, auth or config change, merges into the release
+   branch, confirms UAT serves the new rc and runs the UAT checks.
+5. **Tested.** You try the "Verified when" checks in UAT on your phone and desktop (or ask the QA
+   agent). A problem becomes a defect card in the same release, or `revert-story` pulls the story out.
+6. **Shipped.** `ship-release` asks which rc you approve, writes the release notes and CHANGELOG,
+   marks the REL record Approved and opens the release PR. You merge it; production deploys; the
+   cards go to Done.
 
 ## Models
 
-Workflows you type set their own model in frontmatter (`plan`, `create-story`, `defect`, `review`:
-opus; `build`, `cut-release`, `ship-release`, `revert-story`, `hotfix`, `release-notes`, `update-requirements`: sonnet;
-`status`: haiku). Step skills run on whatever model the calling workflow uses. A `model:` line
-only applies when you type the skill yourself. `review` isn't forked into a subagent because
-`/code-review` and `security-check` start their own subagents; run it in a fresh session instead.
+Workflows set their model in frontmatter: `plan`, `create-story`, `defect`, `review`: opus;
+`build`, `cut-release`, `ship-release`, `revert-story`, `hotfix`, `update-requirements`: sonnet;
+`status`: haiku. A card's **Model** field overrides `build`'s model for that card (the loop starts
+each build on it). Step skills run on the calling workflow's model. `review` runs in a fresh session,
+not a forked subagent, because `/code-review` and `security-check` start subagents of their own.
 
 ## One-time setup
 
 1. `gh auth refresh -s project` so `gh` can edit the board.
-2. Fill in `.claude/story-stick.json`: repo, branches, project number, check commands, UAT and
-   production settings.
-3. Create the board columns and fields above with the exact names in the config.
-4. Copy `templates/deploy-uat.yml` from Story Stick to `.github/workflows/` and fill in its build
-   and deploy steps. Until then, `deploy-uat` reports the failed run and stops.
-5. `npm i -D playwright && npx playwright install chromium` for `smoke-check`. Node also runs the
-   docs guard hook that `install.sh` adds to `.claude/settings.json` (a `PreToolUse` hook running
-   `node "$CLAUDE_PROJECT_DIR/.claude/scripts/guard-docs.mjs"` on Edit, Write, MultiEdit and
-   NotebookEdit). If `install.sh` reported your settings file as invalid JSON, add that hook by hand.
-6. If UAT sits behind Cloudflare Access, create a service token and export
-   `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` where agents run.
+2. Board (project 1): add the **In UAT** column between In review and Done; add fields **Type**
+   (single select: Epic, Story, CR, Defect), **Release** (single select: one option per version, e.g.
+   0.3.0, 0.4.0), **Agent** (single select: Back end, Front end), **Model** (single select: Sonnet,
+   Opus), **Claimed by** (text). Size exists (XS–XL).
+3. Repo label `question`: `gh label create question --repo r0bduff/c1x --description "Waiting on Robert"`.
+4. Check `.claude/story-stick.json` matches the board's exact names.
+5. UAT access for agents: set `C1X_UAT_URL`, `C1X_UAT_CF_ACCESS_CLIENT_ID`,
+   `C1X_UAT_CF_ACCESS_CLIENT_SECRET` as in C1X's `docs/qa/README.md`.
+6. `npm i -D playwright && npx playwright install chromium` for the page screenshots in `smoke-check`.
+   Node also runs the docs guard hook `install.sh` adds to `.claude/settings.json` (a `PreToolUse`
+   hook running `node "$CLAUDE_PROJECT_DIR/.claude/scripts/guard-docs.mjs"` on Edit, Write, MultiEdit
+   and NotebookEdit). If `install.sh` reported your settings file as invalid JSON, add it by hand.
 7. `git remote set-head origin -a` once, so `security-check` can compare against `origin/HEAD`.
-8. Merge everything to `main`. The built-in code review reads `REVIEW.md` from there.
-9. `cut-release` to open your first release branch.
+8. Land the kit and the C1X doc changes listed in the Story Stick README through a PR into the open
+   release (or `main` if none is open). The built-in code review reads `REVIEW.md` from `main`.
+9. **Cards for existing stories.** C1X's stories exist as files but have no cards yet. Run
+   `plan docs/requirements/EP-<Name>/` for each epic in the next releases (0.3.0: EP-Tote-Wall,
+   EP-Model-Viewer, EP-Release-Pipeline CR-06, EP-Plan-Engine CR-09). It proposes the cards from
+   the files and their `epic.md` tables, files them after your yes, and opens release 0.3.0.

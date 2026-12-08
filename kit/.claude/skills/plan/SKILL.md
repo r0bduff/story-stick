@@ -18,6 +18,12 @@ plain description of a new feature.
    `golden-cases.json`), and open cards (`gh issue list --state open --limit 200`), so nothing is
    planned twice or against a decision. Read requirement files from the open release branch
    (`git show origin/release/<version>:<path>`), else `main`.
+   **Files without cards.** Stories, CRs and defects that already exist as files but have no card
+   (search `gh issue list --state all --search "in:title <EP>/<ST-NN>"`) are part of this plan:
+   list them in the breakdown as "existing, needs a card", with Release/Agent/Model/Size proposed
+   from the file, the epic's `epic.md` table and its REL record. Their status today comes from the
+   `epic.md` table (Done stories get no card). Once every open story has a card, the `epic.md`
+   status columns are removed (C1X README "Statuses") in the same requirements PR.
 2. **Discover.** List what's unclear that would change what gets built. Ask Robert at most three
    questions at a time. Answers that are decisions become `<KEY>-D<n>` entries in the epic's
    `decisions.md`; architectural ones an ADR draft in `docs/adr/`.

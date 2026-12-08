@@ -1,6 +1,6 @@
 ---
 name: read-board
-description: "Step: read the live board and return a compact snapshot of every column, what needs Robert, what is blocked, and what finished recently."
+description: "Step: read the live board and return a compact snapshot of every column, which cards wait on a question to Robert, what is blocked, and what finished recently."
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md`.
