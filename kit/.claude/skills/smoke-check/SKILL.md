@@ -22,11 +22,17 @@ is right; Robert (or the QA agent, when he asks for it) does that against the "V
    Check without printing values:
    `for v in C1X_UAT_URL C1X_UAT_CF_ACCESS_CLIENT_ID C1X_UAT_CF_ACCESS_CLIENT_SECRET; do [ -n "${!v}" ] && echo "$v is set" || echo "$v is MISSING"; done`.
    Missing → `NOT RUN`, naming them and `docs/qa/README.md`.
-2. **UAT checks.** `C1X_EXPECTED_VERSION=<rc> <uat.smokeCommand>` (`dotnet test tests/Plans.Uat.Tests`):
-   health, environment and version, the plans API. Failure → `FAIL` with the failing test names.
-3. **Pages.** `uat.pages` from config, plus any route the PR adds or changes (read the diff). Run
+2. **UAT checks.** `<uat.smokeCommand> -e C1X_EXPECTED_VERSION=<rc>`
+   (`dotnet test tests/Plans.Uat.Tests -e C1X_EXPECTED_VERSION=0.3.0-rc.5`): health, environment and
+   version, the plans API. Failure → `FAIL` with the failing test names. `-e` is `dotnet test`'s
+   option for setting a variable in the test run; use it rather than a `C1X_EXPECTED_VERSION=… dotnet test`
+   prefix, because the loop's permission rules allow commands that start with `dotnet`. (If
+   `uat.smokeCommand` ever stops being a `dotnet test` command, set the variable its own way.)
+3. **Pages.** `uat.pages` from config (already slash-free: `.` is home), plus any route the PR adds or changes (read the diff). Run
    `node .claude/scripts/smoke.mjs "$C1X_UAT_URL" .uat/pr-<pr> <path> ...` (phone 375×812 with touch,
-   desktop 1280×800). Playwright missing → pages `NOT RUN` with the install command from
+   desktop 1280×800). Write each path **without the leading slash**, `.` for the home page
+   (`. tote-wall`): Git Bash rewrites `/tote-wall` into a Windows path. The script sends the Access
+   token to the UAT site only. Playwright missing → pages `NOT RUN` with the install command from
    `docs/story-stick/workflow.md`; step 2's result still stands.
 4. **Look at the screenshots** yourself (read the PNGs). Flag anything visibly broken even if the
    script passed: blank page, overlapping layout, missing 3D canvas, unstyled content, hover-only controls.

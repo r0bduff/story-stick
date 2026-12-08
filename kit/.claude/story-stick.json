@@ -52,7 +52,7 @@
     "url": "https://c1x-uat.duffhome.net",
     "health": "/api/v1/health",
     "smokeCommand": "dotnet test tests/Plans.Uat.Tests",
-    "pages": ["/", "/tote-wall"]
+    "pages": [".", "tote-wall"]
   },
   "production": {
     "workflow": "publish.yml",

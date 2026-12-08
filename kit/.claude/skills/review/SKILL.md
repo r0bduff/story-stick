@@ -30,8 +30,18 @@ subagent: `/code-review` and `security-check` start subagents of their own).
 ### 1. Pick the PR
 
 With no argument: `board.sh list inReview <open release>`, oldest first. Find its PR by the
-`Card: #<n>` line (`gh pr list --state open --base release/<version> --json number,body,headRefName`).
+`Card: #<n>` line (`gh pr list --state open --base release/<version> --limit 500 --json number,body,headRefName`).
 Its base must be the open release branch; otherwise stop and say so.
+
+**Already merged?** If no open PR has the card's line, look among merged ones
+(`gh pr list --state merged --base release/<version> --limit 500 --json number,body,mergeCommit`).
+A merged PR means an earlier review stopped after step 5 (for example, UAT couldn't be reached).
+Don't review it again: take its merge commit and go on from step 6, with one shortcut. Read the
+version UAT serves now (`GET <uat.url>/api/v1/health` with the Access headers, its `version`), then
+`git fetch -q --tags origin` and `git merge-base --is-ancestor <merge sha> v<that version>`. If that
+rc contains the merge, skip the deploy and go to step 7 with **that** rc (the one UAT serves, not an
+older one that also contains it). Only when neither an open nor a merged PR has the card's line,
+report "nothing to review" and stop.
 
 ### 5. Merge into the release branch
 

@@ -175,3 +175,38 @@ test('a stale lock (dead PID) is cleared', () => {
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /nothing to do/);
 });
+
+test('finds the real board.sh in a checkout whose path has a space', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'loop space-')).replace(/\\/g, '/');
+  const fake = `${dir}/fake`;
+  mkdirSync(fake);
+  mkdirSync(`${dir}/.claude/scripts`, { recursive: true });
+  writeFileSync(`${dir}/.claude/scripts/board.sh`, FAKE_BOARD);
+  writeFileSync(`${dir}/.claude/scripts/run-loop.sh`, readFileSync(LOOP, 'utf8'));
+  writeFileSync(`${dir}/claude`, FAKE_CLAUDE);
+  writeFileSync(`${fake}/release`, '0.3.0\n');
+  spawnSync('git', ['init', '-q', dir]);
+  const r = spawnSync('bash', [`${dir}/.claude/scripts/run-loop.sh`, 'run'], {
+    cwd: dir, encoding: 'utf8', env: env({ dir, fake }, { STORY_STICK_BOARD: '' }), // '' → the default board.sh
+  });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /nothing to do in 0\.3\.0/);
+});
+
+test('claude gets "/build <n>" as written, even from Git Bash', () => {
+  // A native program (node), not a bash script: Git Bash only rewrites "/build 39" into
+  // "C:/Program Files/Git/build 39" for Windows programs, as claude.exe is.
+  const ctx = setup({ release: '0.3.0\n', ready: '39\n', model_39: 'Sonnet\n' });
+  writeFileSync(`${ctx.dir}/claude.mjs`, `
+import { appendFileSync, writeFileSync } from 'node:fs';
+const fake = process.env.FAKE;
+appendFileSync(fake + '/argv', JSON.stringify({ argv: process.argv.slice(2), excl: process.env.MSYS2_ARG_CONV_EXCL }) + '\\n');
+writeFileSync(fake + '/ready', '');
+`);
+  const r = run(ctx, ['run'], { STORY_STICK_CLAUDE: `node ${ctx.dir}/claude.mjs` });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const [call] = readFileSync(`${ctx.fake}/argv`, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(call.argv[call.argv.indexOf('-p') + 1], '/build 39');
+  assert.match(call.excl, /\/build/);
+  assert.match(call.excl, /\/review/);
+});

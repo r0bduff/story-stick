@@ -79,17 +79,21 @@ item_id() {
 }
 
 ensure_item() {
-  local id
+  local id err msg
   id="$(item_id "$1")"
   if [ -z "$id" ]; then
+    # gh's messages go to a file, not into $id: a warning printed on success would spoil the item id.
+    err="$(mktemp)"
     if ! id="$(gh project item-add "$P_NUM" --owner "$P_OWNER" \
-        --url "https://github.com/$REPO/issues/$1" --format json --jq .id 2>&1)"; then
+        --url "https://github.com/$REPO/issues/$1" --format json --jq .id 2>"$err")"; then
+      msg="$(cat "$err")"; rm -f "$err"
       # The project's auto-add workflow can put a new issue on the board a moment before us.
-      case "$id" in
+      case "$msg" in
         *"already exists"*) id="$(item_id "$1")" ;;
-        *) die "couldn't put #$1 on project $P_NUM: $id" ;;
+        *) die "couldn't put #$1 on project $P_NUM: $msg" ;;
       esac
     fi
+    rm -f "$err"
   fi
   case "$id" in PVTI_*) echo "$id" ;; *) die "couldn't find #$1 on project $P_NUM (got '$id')" ;; esac
 }
