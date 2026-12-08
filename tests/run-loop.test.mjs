@@ -19,6 +19,7 @@ case "$1" in
   ready) f ready ;;
   questions) f questions ;;
   get) key=$(echo "$3" | tr -d ' ' | tr '[:upper:]' '[:lower:]'); f "\${key}_$2" ;;
+  clear) key=$(echo "$3" | tr -d ' ' | tr '[:upper:]' '[:lower:]'); : > "$FAKE/\${key}_$2"; echo "$2 $3" >> "$FAKE/cleared" ;;
   *) echo "fake board: $*" >&2; exit 1 ;;
 esac
 `;
@@ -209,4 +210,89 @@ writeFileSync(fake + '/ready', '');
   assert.equal(call.argv[call.argv.indexOf('-p') + 1], '/build 39');
   assert.match(call.excl, /\/build/);
   assert.match(call.excl, /\/review/);
+});
+
+// --- Usage limits and stranded claims ---
+// Fast waits for tests: a limit message with no future reset time waits STORY_STICK_LIMIT_WAIT seconds.
+const FAST = { STORY_STICK_LIMIT_WAIT: '1', STORY_STICK_LIMIT_SLACK: '0', STORY_STICK_TICK: '1' };
+const LIMIT = 'echo "Claude AI usage limit reached|1000000000"'; // reset time in the past → the short wait
+const cleared = (ctx) => (existsSync(`${ctx.fake}/cleared`) ? readFileSync(`${ctx.fake}/cleared`, 'utf8') : '');
+// What /build's claim step does: Ready → In progress, Claimed by = this session.
+const CLAIM = (n) => `rm -f "$FAKE/ready"; echo ${n} > "$FAKE/inProgress"; echo "In progress" > "$FAKE/status_${n}"; echo "$STORY_STICK_AGENT" > "$FAKE/claimedby_${n}"`;
+
+test('usage limit: waits and retries the same card, without calling it "no progress"', () => {
+  const ctx = setup({ release: '0.3.0\n', ready: '3\n', effect_1: LIMIT, effect_2: LIMIT, effect_3: 'rm "$FAKE/ready"' });
+  const r = run(ctx, ['run'], FAST);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = calls(ctx);
+  assert.equal(c.length, 3, c.join('\n'));
+  for (const call of c) assert.match(call, /\/build 3 /);
+  assert.match(r.stdout, /usage limit/);
+  assert.match(r.stdout, /nothing to do/);
+});
+
+test('usage limit after claiming: the claim is released and that card resumes first', () => {
+  const ctx = setup({
+    release: '0.3.0\n', ready: '3\n',
+    effect_1: `${CLAIM(3)}; echo 4 > "$FAKE/ready"; ${LIMIT}`,
+    effect_2: 'echo > "$FAKE/inProgress"; rm "$FAKE/ready"',
+  });
+  const r = run(ctx, ['run'], FAST);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = calls(ctx);
+  assert.equal(c.length, 2, c.join('\n'));
+  assert.match(c[1], /\/build 3 /); // the stranded card, ahead of Ready #4
+  assert.match(cleared(ctx), /^3 Claimed by$/m);
+});
+
+test('a build that dies after claiming (no limit) also releases its claim', () => {
+  const ctx = setup({
+    release: '0.3.0\n', ready: '3\n',
+    effect_1: `${CLAIM(3)}; exit 1`,
+    effect_2: 'echo > "$FAKE/inProgress"',
+  });
+  const r = run(ctx, ['run'], FAST);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(calls(ctx).length, 2);
+  assert.match(cleared(ctx), /^3 Claimed by$/m);
+  assert.doesNotMatch(r.stdout, /usage limit/);
+});
+
+test('a finished build keeps its claim (review checks the builder by it)', () => {
+  const ctx = setup({
+    release: '0.3.0\n', ready: '3\n',
+    effect_1: `${CLAIM(3)}; echo > "$FAKE/inProgress"; echo "In review" > "$FAKE/status_3"; echo 3 > "$FAKE/inReview"`,
+    effect_2: 'rm "$FAKE/inReview"',
+  });
+  run(ctx, ['run'], FAST);
+  assert.equal(calls(ctx).length, 2);
+  assert.equal(cleared(ctx), '');
+});
+
+test('someone else\'s claim is never released', () => {
+  const ctx = setup({
+    release: '0.3.0\n', ready: '3\n',
+    effect_1: `rm "$FAKE/ready"; echo 3 > "$FAKE/inProgress"; echo "In progress" > "$FAKE/status_3"; echo other-session > "$FAKE/claimedby_3"; exit 1`,
+  });
+  run(ctx, ['run'], FAST);
+  assert.equal(cleared(ctx), '');
+});
+
+test('reset time: read from the limit message, else the fallback wait', () => {
+  const ctx = setup();
+  const log = (text) => { writeFileSync(`${ctx.dir}/msg.log`, text); return `${ctx.dir}/msg.log`; };
+  const resetIn = (text) => Number(spawnSync('bash', [LOOP, 'reset-in', log(text)], {
+    cwd: ctx.dir, encoding: 'utf8', env: env(ctx, { STORY_STICK_LIMIT_WAIT: '900', STORY_STICK_LIMIT_SLACK: '60' }),
+  }).stdout.trim());
+  const now = Math.floor(Date.now() / 1000);
+  const epoch = resetIn(`Claude AI usage limit reached|${now + 3600}`);
+  assert.ok(epoch >= 3600 && epoch <= 3665, `epoch: ${epoch}`);
+  assert.equal(resetIn('Claude AI usage limit reached|1000000000'), 900); // already past
+  assert.equal(resetIn("You've hit your limit"), 900); // no time given
+  const at = new Date(Date.now() + 2 * 3600 * 1000);
+  if (at.getDate() === new Date().getDate()) { // a clock time later today
+    const h = at.getHours() % 12 || 12, m = String(at.getMinutes()).padStart(2, '0');
+    const secs = resetIn(`You've hit your limit · resets ${h}:${m}${at.getHours() < 12 ? 'am' : 'pm'} (America/Chicago)`);
+    assert.ok(secs >= 7140 && secs <= 7265, `clock time: ${secs}`);
+  }
 });

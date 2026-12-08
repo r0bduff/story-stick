@@ -6,6 +6,9 @@
 #   next Ready card     -> claude -p "/build <n>" --model <card's Model>
 # Cards with the question label are skipped. Stops when there's nothing to do, on `stop`, after
 # loop.maxSteps steps, or when the same step on the same card comes up twice in a row (no progress).
+# Usage limit: the loop waits for the reset (the time in Claude's message, else 15 minutes) and
+# retries; the wait isn't a step. A build that ends with its card still In progress and claimed by
+# that session (limit, crash) has the claim released, so the next step picks that card up again.
 #
 # Usage:
 #   run-loop.sh start    run in the background (log: .uat/loop/loop.log)
@@ -42,6 +45,10 @@ PY
 }
 
 MAX="${STORY_STICK_MAX_STEPS:-$(cfg loop.maxSteps 30)}"
+IN_PROGRESS="$(cfg statuses.inProgress "In progress")"
+LIMIT_WAIT="${STORY_STICK_LIMIT_WAIT:-900}"    # seconds to wait when the limit message gives no reset time
+LIMIT_SLACK="${STORY_STICK_LIMIT_SLACK:-60}"   # extra seconds after the reset time
+TICK="${STORY_STICK_TICK:-60}"                 # how often a wait checks for `stop`
 # Allowed tools for the headless sessions, one rule per line (rules can contain spaces).
 mapfile -t TOOLS < <(printf '%s\n' "${STORY_STICK_TOOLS:-$(cfg loop.allowedTools "")}" | sed '/^$/d')
 
@@ -98,17 +105,54 @@ prepare_worktree() {  # a clean checkout of the release branch, apart from Rober
   git -C "$WORK" switch -q --detach "origin/release/$version"
 }
 
+# Claude Code's usage-limit message, at the end of a session's log.
+hit_limit() { tail -n 5 "$1" 2>/dev/null | grep -qiE '(usage|session|weekly|5-hour|opus) limit|hit your limit|limit reached'; }
+
+reset_in() {  # reset_in <log>: seconds to wait before trying again
+  local text now t
+  text="$(tail -n 5 "$1" 2>/dev/null || true)"; now="$(date +%s)"
+  # "Claude AI usage limit reached|<epoch>", or "... resets 12:50pm (America/Chicago)" (local time).
+  t="$(grep -oE '\|[0-9]{10}' <<< "$text" | tail -n 1 | tr -d '|' || true)"
+  if [ -z "$t" ]; then
+    t="$(grep -oiE 'resets? (at )?[0-9]{1,2}(:[0-9]{2})? ?[ap]m' <<< "$text" | tail -n 1 | sed -E 's/^[Rr]esets? (at )?//' || true)"
+    [ -n "$t" ] && t="$(date -d "$t" +%s 2>/dev/null || true)"
+  fi
+  if [ -n "$t" ] && [ "$t" -gt "$now" ]; then echo $(( t - now + LIMIT_SLACK )); else echo "$LIMIT_WAIT"; fi
+}
+
+wait_for_reset() {  # wait_for_reset <seconds>, checking for `stop` every TICK seconds
+  local until=$(( $(date +%s) + $1 ))
+  say "usage limit reached; waiting until $(date -d "@$until" '+%H:%M' 2>/dev/null || echo "$1 s from now"), then carrying on"
+  while [ "$(date +%s)" -lt "$until" ]; do
+    [ -f "$STATE/stop" ] && return 0
+    sleep "$TICK"
+  done
+}
+
+release_stranded() {  # release_stranded <n> <agent>: the build ended without handing the card on
+  [ "$("${BOARD[@]}" get "$1" "Claimed by")" = "$2" ] || return 0      # not ours, or never claimed
+  [ "$("${BOARD[@]}" get "$1" Status)" = "$IN_PROGRESS" ] || return 0  # In review keeps its claim
+  "${BOARD[@]}" clear "$1" "Claimed by" >/dev/null &&
+    say "#$1: the session ended before handing it on; released its claim so the next step picks it up again"
+}
+
+LIMIT_LOG=""   # set by run_step when the session hit the usage limit
+
 run_step() {
-  local kind="$1" n="$2" model prompt stamp log
+  local kind="$1" n="$2" model prompt stamp log agent
   if [ "$kind" = review ]; then model=opus; prompt="/review"; else model="$(model_for "$n")"; prompt="/build $n"; fi
   stamp="$(date +%Y%m%d-%H%M%S)"
   log="$STATE/$stamp-$kind-$n.log"
   say "$kind #$n on $model (log: $log)"
   # Git Bash rewrites an argument like "/build 39" into "C:/Program Files/Git/build 39" before it
   # reaches claude.exe; MSYS2_ARG_CONV_EXCL leaves arguments starting /build or /review alone.
-  ( cd "$WORK" && STORY_STICK_AGENT="loop-$stamp-$kind-$n" MSYS2_ARG_CONV_EXCL="/build;/review" \
+  agent="loop-$stamp-$kind-$n"; LIMIT_LOG=""
+  ( cd "$WORK" && STORY_STICK_AGENT="$agent" MSYS2_ARG_CONV_EXCL="/build;/review" \
       "${CLAUDE[@]}" -p "$prompt" --model "$model" --permission-mode acceptEdits --allowedTools "${TOOLS[@]}" ) \
     > "$log" 2>&1 || say "$kind #$n: session ended with exit $? (see its log)"
+  hit_limit "$log" && LIMIT_LOG="$log"
+  if [ "$kind" = build ]; then release_stranded "$n" "$agent"; fi
+  return 0
 }
 
 loop() {
@@ -134,6 +178,7 @@ loop() {
     fi
     prepare_worktree "$version"
     run_step ${step}
+    if [ -n "$LIMIT_LOG" ]; then wait_for_reset "$(reset_in "$LIMIT_LOG")"; continue; fi   # not a step
     last="$step"; steps=$((steps + 1))
   done
 }
@@ -146,6 +191,7 @@ case "${1:-}" in
     echo "Story Stick loop started (log: $STATE/loop.log)" ;;
   stop)
     touch "$STATE/stop"; echo "The loop will stop after its current step." ;;
+  reset-in) reset_in "$2" ;;   # for tests: how long a limit message in log $2 makes the loop wait
   status)
     pid="$(cat "$STATE/lock/pid" 2>/dev/null || true)"
     if alive "$pid"; then echo "running (pid $pid)"; else echo "not running"; fi

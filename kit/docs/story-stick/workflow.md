@@ -108,6 +108,11 @@ story goes build → review → UAT, then the next one starts. It stops when not
 run `stop`, after 30 steps (`loop.maxSteps`), or when the same step on the same card comes up twice
 in a row (no progress: check that card and its log).
 
+**Usage limit:** when a session hits Claude's limit, the loop waits until the reset time in the
+message (15 minutes if it gives none) and picks up where it left off; `stop` still works while it
+waits. If a build ends early (limit or crash) with its card still In progress and claimed by that
+session, the loop releases the claim, so that card is the next one built.
+
 ```bash
 bash .claude/scripts/run-loop.sh start    # in the background
 bash .claude/scripts/run-loop.sh status   # running? last lines of the log
