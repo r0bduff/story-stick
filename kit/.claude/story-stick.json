@@ -1,0 +1,43 @@
+{
+  "product": "Cut Once",
+  "repo": "OWNER/c1x",
+  "mainBranch": "main",
+  "release": {
+    "branchPrefix": "release/",
+    "tagPrefix": "v"
+  },
+  "project": {
+    "owner": "@me",
+    "number": 1
+  },
+  "statuses": {
+    "backlog": "Backlog",
+    "ready": "Ready",
+    "inProgress": "In Progress",
+    "inReview": "In Review",
+    "uat": "In UAT",
+    "accepted": "Accepted",
+    "needsRobert": "Needs Robert",
+    "done": "Done"
+  },
+  "fields": {
+    "type": "Type",
+    "size": "Size",
+    "agent": "Agent",
+    "release": "Release"
+  },
+  "types": ["Epic", "Story", "Defect", "Chore", "Decision"],
+  "checks": [
+    { "name": "api build", "command": "dotnet build --nologo" },
+    { "name": "api tests", "command": "dotnet test --nologo" },
+    { "name": "web build", "command": "npm --prefix web run build" },
+    { "name": "web tests", "command": "npm --prefix web test -- --watch=false" }
+  ],
+  "uat": {
+    "deployWorkflow": "deploy-uat.yml",
+    "url": "https://staging.c1x.duffhome.net",
+    "pages": ["/"]
+  },
+  "productionDeployWorkflow": "deploy.yml",
+  "productionUrl": "https://c1x.duffhome.net"
+}

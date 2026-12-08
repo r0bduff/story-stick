@@ -1,0 +1,68 @@
+# Story Stick: deploy the open release branch to UAT as the next release candidate.
+# Copy to .github/workflows/deploy-uat.yml in your project and fill in the two TODO steps.
+#
+# Runs on every push to release/* (each story merge) and from the Actions tab
+# ("Run workflow" on a release branch) for redeploys. Each new commit gets the next
+# release-candidate tag, e.g. v0.3.0-rc.4. A redeploy of an already-tagged commit reuses its tag.
+name: Deploy to UAT
+
+on:
+  push:
+    branches: ["release/**"]
+  workflow_dispatch:
+
+# One UAT deploy at a time, in order: a quick second merge waits instead of racing the first.
+concurrency:
+  group: uat
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # to push rc tags
+
+jobs:
+  deploy:
+    runs-on: self-hosted   # e.g. a runner LXC on Proxmox; use ubuntu-latest if you deploy over SSH instead
+    steps:
+      - name: Check this is a release branch
+        run: |
+          case "$GITHUB_REF_NAME" in
+            release/*) echo "VERSION=${GITHUB_REF_NAME#release/}" >> "$GITHUB_ENV" ;;
+            *) echo "UAT only deploys release/* branches, not $GITHUB_REF_NAME"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick the release-candidate tag
+        run: |
+          git fetch --tags --force
+          existing="$(git tag --points-at HEAD --list "v${VERSION}-rc.*" | sort -V | tail -1)"
+          if [ -n "$existing" ]; then
+            echo "Redeploying $existing"
+            echo "RC_TAG=$existing" >> "$GITHUB_ENV"
+          else
+            last="$(git tag --list "v${VERSION}-rc.*" | sed "s/^v${VERSION}-rc\.//" | sort -n | tail -1)"
+            next="v${VERSION}-rc.$(( ${last:-0} + 1 ))"
+            echo "RC_TAG=$next" >> "$GITHUB_ENV"
+            echo "NEW_TAG=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build
+        run: |
+          echo "TODO: build the API and web app for $RC_TAG (e.g. dotnet publish, npm run build)"
+          exit 1
+
+      - name: Deploy to UAT
+        run: |
+          echo "TODO: deploy the build to the UAT site (staging LXC behind its own Cloudflare tunnel)"
+          exit 1
+
+      - name: Tag the release candidate (only after a successful deploy)
+        if: env.NEW_TAG == 'true'
+        run: |
+          git tag "$RC_TAG" HEAD
+          git push origin "$RC_TAG"
+
+      - name: Summary
+        run: echo "### UAT is now $RC_TAG ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
