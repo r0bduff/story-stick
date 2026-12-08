@@ -63,8 +63,6 @@ board columns and fields, `.claude/story-stick.json`, the UAT deploy workflow, P
 
 ```
 kit/                         copied into your project by install.sh
-install-hook.mjs             adds the guard hook to .claude/settings.json (used by install.sh)
-tests/                       node --test tests/
   .claude/story-stick.json   repo, branches, board, checks, UAT and production settings
   .claude/scripts/           board.sh (every board read/write), smoke.mjs (UAT page check),
                              guard-docs.mjs (hook: doc edits only through a PR)
@@ -74,6 +72,8 @@ tests/                       node --test tests/
   REVIEW.md                  rules the built-in /code-review follows
 templates/deploy-uat.yml     GitHub Actions workflow: release branch → UAT release candidate
 install.sh
+install-hook.mjs             adds the guard hook to .claude/settings.json (used by install.sh)
+tests/                       node --test tests/
 THIRD_PARTY_NOTICES.md       DevStride and Anthropic MIT notices
 ```
 
