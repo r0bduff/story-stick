@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Board status names exactly: `Backlog`, `Ready`, `In progress`, `In review`, `In UAT`, `Done`. Keys: `backlog`, `ready`, `inProgress`, `inReview`, `uat`, `done`. No Accepted, no Needs Robert.
-- Fields: `Type` (Epic / Story / CR / Defect), `Release` (single select), `Agent` (Back end / Front end), `Model` (Sonnet / Opus), `Size` (XS–XL), `Claimed by` (text).
+- Fields: `Card type` (Epic / Story / CR / Defect), `Release` (single select), `Agent` (Back end / Front end), `Model` (Sonnet / Opus), `Size` (XS–XL), `Claimed by` (text).
 - Branches: `story/<EP-Name>/<ST-NN>` (stories and CRs), `fix/DF-NNN`, `req/<slug>`, `qa/REL-<version>`, `release/<version>`.
 - PR title `<EP-Name>/<ST-NN>: <title>` (defects `DF-NNN: <title>`); body line `Card: #<n>`. No `Closes` lines in story PRs.
 - UAT `https://c1x-uat.duffhome.net`, production `https://c1x.duffhome.net`, health `/api/v1/health`. Access env vars `C1X_UAT_URL`, `C1X_UAT_CF_ACCESS_CLIENT_ID`, `C1X_UAT_CF_ACCESS_CLIENT_SECRET`; never printed.

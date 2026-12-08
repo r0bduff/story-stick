@@ -51,7 +51,7 @@ plain description of a new feature.
    edit, merge, split or drop. Nothing is written before yes.
 5. **Land the files.** One `update-requirements` run with every file from step 3 (Robert's yes
    covers it; don't ask again). It opens one PR into the open release (or `main` if none) and merges it.
-6. **File the cards, in order.** The epic card first (`file-issue`, Type Epic, column Backlog, title
+6. **File the cards, in order.** The epic card first (`file-issue`, Card type Epic, column Backlog, title
    `EP-<Name>: <title>`, file `epic.md`). Then each story with `file-issue`: parent = the epic card,
    column Ready (Robert approved them), its Release, Agent, Model, Size, and blockers = the numbers
    `file-issue` returned for the stories it depends on. Never write a number you didn't get back.

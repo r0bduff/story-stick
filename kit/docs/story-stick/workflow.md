@@ -74,7 +74,7 @@ flowchart TD
 **Questions** don't have a column: the agent comments on the card, adds the `question` label and
 stops. You answer on the card and remove the label. Blocked cards show GitHub's Blocked icon.
 
-**Fields:** Type (Epic / Story / CR / Defect), Release (single select, e.g. `0.3.0`), Agent
+**Fields:** Card type (Epic / Story / CR / Defect), Release (single select, e.g. `0.3.0`), Agent
 (Back end / Front end: which folders a build may touch), Model (Sonnet / Opus: which model builds
 it), Size (XS–XL), Claimed by (text: which agent session holds it). Epics are parent cards.
 
@@ -141,7 +141,7 @@ not a forked subagent, because `/code-review` and `security-check` start subagen
 ## One-time setup
 
 1. `gh auth refresh -s project` so `gh` can edit the board.
-2. Board (project 1): add the **In UAT** column between In review and Done; add fields **Type**
+2. Board (project 1): add the **In UAT** column between In review and Done; add fields **Card type**
    (single select: Epic, Story, CR, Defect), **Release** (single select: one option per version, e.g.
    0.3.0, 0.4.0), **Agent** (single select: Back end, Front end), **Model** (single select: Sonnet,
    Opus), **Claimed by** (text). Size exists (XS–XL).

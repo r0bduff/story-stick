@@ -74,7 +74,7 @@ row). It opens one PR into the open release (or `main`) and merges it after Robe
 
 ### 6. File the card
 
-`file-issue` with: title `EP-<Name>/ST-NN: <title>`, the file path, Type (Story or CR), Release,
+`file-issue` with: title `EP-<Name>/ST-NN: <title>`, the file path, Card type (Story or CR), Release,
 Agent, Model, Size, column, parent = the epic's card, blockers from **Depends on** (card numbers,
 looked up with `gh issue list --search "in:title EP-<Name>/ST-NN"`). Use only the number it returns.
 

@@ -30,7 +30,7 @@ Arguments: $ARGUMENTS — what's wrong, where, and `live` if it's on the product
      says later.
    - Found live → a patch release: say so and run `hotfix` with this defect after filing.
 6. **Land the file** with `update-requirements` (Robert's yes covers it).
-7. **File the card** with `file-issue`: title `DF-NNN: <title>`, Type Defect, the file, Release, Agent
+7. **File the card** with `file-issue`: title `DF-NNN: <title>`, Card type Defect, the file, Release, Agent
    (where the fix lives), Model, Size, parent = the card of the story it was found in, if any.
 8. **Recap.**
    ```text

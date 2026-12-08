@@ -28,7 +28,7 @@
     "done": "Done"
   },
   "fields": {
-    "type": "Type",
+    "type": "Card type",
     "size": "Size",
     "agent": "Agent",
     "model": "Model",

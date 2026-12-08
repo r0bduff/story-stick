@@ -29,7 +29,7 @@ number, blocked-by card numbers.
    from the URL it prints. That number is the only one used from here on.
 4. **Board.**
    - `.claude/scripts/board.sh add <n>`
-   - `board.sh set <n> Type <type>`, and when given: `Release`, `Agent`, `Model`, `Size`.
+   - `board.sh set <n> "Card type" <type>`, and when given: `Release`, `Agent`, `Model`, `Size`.
    - `board.sh status <n> <status-key>`. Only `backlog` or `ready`. Ready needs a Release and
      Robert's approval.
 5. **Links.** Parent: `board.sh parent <n> <parent>`. Each blocker: `board.sh blocked-by <n> <blocker>`.
