@@ -6,6 +6,11 @@
     "branchPrefix": "release/",
     "tagPrefix": "v"
   },
+  "docs": {
+    "requirements": "docs/requirements",
+    "decisions": "docs/decisions",
+    "branchPrefix": "req/"
+  },
   "project": {
     "owner": "@me",
     "number": 1
