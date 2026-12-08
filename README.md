@@ -25,6 +25,8 @@ DevStride's Claude Code plugin and Anthropic's security review.
   to UAT as the next release candidate (`rc.1`, `rc.2`, ...). No waiting for a whole epic.
 - **Simple production:** a release ships only when every story in it is Accepted. One merge, one
   deploy, one tag, and every card moves to Done.
+- **No leftover docs:** requirements and decision records change only through a PR into the open
+  release. A hook stops agents editing them anywhere else, and a release won't ship with one pending.
 - **Escape hatches:** pull a story back out of a release, or hotfix production without waiting.
 - **Writing you can read:** recaps, PR comments and release notes say what changed for a person
   using the site, and every handoff lists exactly what you need to do.
@@ -34,6 +36,7 @@ DevStride's Claude Code plugin and Anthropic's security review.
 | You want to | Run |
 |---|---|
 | Plan a feature from a requirements doc | `/plan docs/requirements/<file>.md` |
+| Change a requirements doc (any release) | `/update-requirements <what to change>` |
 | Add one story | `/create-story <what you want>` |
 | Report a bug | `/defect <what's wrong>` |
 | Open the next release | `/cut-release` |
@@ -60,8 +63,11 @@ board columns and fields, `.claude/story-stick.json`, the UAT deploy workflow, P
 
 ```
 kit/                         copied into your project by install.sh
+install-hook.mjs             adds the guard hook to .claude/settings.json (used by install.sh)
+tests/                       node --test tests/
   .claude/story-stick.json   repo, branches, board, checks, UAT and production settings
-  .claude/scripts/           board.sh (every board read/write), smoke.mjs (UAT page check)
+  .claude/scripts/           board.sh (every board read/write), smoke.mjs (UAT page check),
+                             guard-docs.mjs (hook: doc edits only through a PR)
   .claude/skills/            workflows, writers and step skills
   docs/story-stick/          workflow (diagrams + setup), rules, plain-language guide
   docs/decisions/            decision record template
@@ -80,4 +86,8 @@ Written without access to a live board, so treat the first run of each piece as 
 - `board.sh blocked-by` uses GitHub's issue-dependencies REST endpoint. If it errors, set the
   dependency in the issue sidebar instead.
 - The check commands in `story-stick.json` are guesses for a C# API with an Angular `web/` folder.
-- `templates/deploy-uat.yml` needs your real build and deploy steps.
+- `templates/deploy-uat.yml` needs your real build and deploy steps. If you copied it before the
+  requirements-PR change, add its "Skip doc-only changes" step by hand: `install.sh` never
+  overwrites your copy. Without it, a requirements merge just deploys an extra candidate.
+- The docs guard hook only sees Claude Code's file edits. Try editing `docs/requirements/` on
+  `main` once and check it is refused.

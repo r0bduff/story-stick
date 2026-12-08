@@ -23,6 +23,12 @@ Read this with `plain-language.md` at the start of every workflow run.
   (`vX.Y.Z-rc.N`). The Deploy to UAT button is only for redeploys.
 - **Production changes only when Robert merges the release PR into `main`.** That PR closes every
   story in the release, which moves their cards to Done.
+- **Requirements and decision records change only through a PR** into the open release branch
+  (`main` if none is open), via `update-requirements`, whatever release the change plans for.
+  Notes for 0.4.0 written while 0.3.0 is open ship with 0.3.0, so no doc change is ever left over.
+  Story and hotfix branches may also edit them as part of their own work. Never edit
+  `docs/requirements/` or `docs/decisions/` on `main` or a release branch: a hook blocks file
+  edits there, and shell commands that write those files are just as off-limits.
 - **Hotfixes** are the one exception: a small branch off `main` for an urgent production bug
   (`hotfix` workflow), then `main` is merged into the open release branch.
 

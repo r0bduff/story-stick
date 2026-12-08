@@ -100,6 +100,11 @@ Workflows are what you run. Step skills are small, single-job pieces the workflo
 | `deploy-uat` | | | ● | | ● | ● | ● |
 | `smoke-check` | | | ● | | ● | ● | ● |
 | `record-decision` | any workflow, whenever a question comes up | | | | | | |
+| `update-requirements` | ● | | | | | | |
+
+`update-requirements` is also a workflow you can type: it changes a requirements doc or decision
+record through a PR into the open release (or `main`). `ship-release` won't ship while one of
+those PRs, a `req/` branch or an uncommitted doc change is outstanding.
 
 Also: `cut-release` (open the next release), `status` (uses `read-board`), and `release-notes`
 (only when you ask).
@@ -107,7 +112,9 @@ Also: `cut-release` (open the next release), `status` (uses `read-board`), and `
 ## A story's life
 
 1. **Planned.** `plan` (from a doc in `docs/requirements/`) or `create-story` writes the issue in
-   plain language, sets its release, shows it to you, and files it after you approve.
+   plain language, sets its release, shows it to you, and files it after you approve. Anything
+   that changes the requirements doc goes in through a `req/` PR into the open release
+   (`update-requirements`), even when it's planning a later release.
 2. **Started.** `build` takes the lowest-numbered Ready story in the open release that isn't
    blocked, claims it, and branches off `release/<version>`.
 3. **PR.** `build` opens a draft PR into the release branch, attaches check output, rewrites the
@@ -133,7 +140,7 @@ Run `status` any time for a one-screen summary.
 ## Models
 
 Workflows you type set their own model in frontmatter (`plan`, `create-story`, `defect`, `review`:
-opus; `build`, `cut-release`, `ship-release`, `revert-story`, `hotfix`, `release-notes`: sonnet;
+opus; `build`, `cut-release`, `ship-release`, `revert-story`, `hotfix`, `release-notes`, `update-requirements`: sonnet;
 `status`: haiku). Step skills run on whatever model the calling workflow uses. A `model:` line
 only applies when you type the skill yourself. `review` isn't forked into a subagent because
 `/code-review` and `security-check` start their own subagents; run it in a fresh session instead.
@@ -146,7 +153,10 @@ only applies when you type the skill yourself. `review` isn't forked into a suba
 3. Create the board columns and fields above with the exact names in the config.
 4. Copy `templates/deploy-uat.yml` from Story Stick to `.github/workflows/` and fill in its build
    and deploy steps. Until then, `deploy-uat` reports the failed run and stops.
-5. `npm i -D playwright && npx playwright install chromium` for `smoke-check`.
+5. `npm i -D playwright && npx playwright install chromium` for `smoke-check`. Node also runs the
+   docs guard hook that `install.sh` adds to `.claude/settings.json` (a `PreToolUse` hook running
+   `node "$CLAUDE_PROJECT_DIR/.claude/scripts/guard-docs.mjs"` on Edit, Write, MultiEdit and
+   NotebookEdit). If `install.sh` reported your settings file as invalid JSON, add that hook by hand.
 6. If UAT sits behind Cloudflare Access, create a service token and export
    `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` where agents run.
 7. `git remote set-head origin -a` once, so `security-check` can compare against `origin/HEAD`.
