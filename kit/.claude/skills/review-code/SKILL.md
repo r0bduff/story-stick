@@ -41,6 +41,7 @@ name) with the card's `Claimed by` field. Same → stop and say a fresh agent mu
    - `.github/workflows/`, deploy scripts, Cloudflare or Proxmox config
    - anything reading secrets or environment variables
    Not triggered → say "security check: not needed (no API, auth, config or deploy changes)".
+   Either way, go on to step 5: the security report is one input to this review, not its end.
 
 5. **Sort every finding** from steps 2–4:
    - **Must fix:** an unmet criterion, a correctness bug, any security finding of HIGH severity.
