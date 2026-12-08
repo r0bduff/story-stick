@@ -31,6 +31,11 @@ cp "$SRC/THIRD_PARTY_NOTICES.md" "$DEST/docs/story-stick/THIRD_PARTY_NOTICES.md"
 keep "$SRC/kit/.claude/story-stick.json" "$DEST/.claude/story-stick.json"
 keep "$SRC/kit/REVIEW.md" "$DEST/REVIEW.md"
 
+ATTR=".claude/scripts/*.sh text eol=lf"   # bash can't run CRLF scripts after a Windows checkout
+if ! grep -qxF "$ATTR" "$DEST/.gitattributes" 2>/dev/null; then
+  echo "$ATTR" >> "$DEST/.gitattributes"; echo "  added    LF rule for .claude/scripts to .gitattributes"
+fi
+
 if ! grep -qxF ".uat/" "$DEST/.gitignore" 2>/dev/null; then
   echo ".uat/" >> "$DEST/.gitignore"; echo "  added    .uat/ to .gitignore"
 fi
