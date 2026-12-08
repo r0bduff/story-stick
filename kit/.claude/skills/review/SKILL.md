@@ -11,7 +11,7 @@ Adapted from DevStride's review gate (MIT): review first, merge once, people kee
 Arguments: $ARGUMENTS — a PR number, or nothing for the oldest card in In review.
 
 **Run this in a different session from the one that built it** (a fresh session, not a forked
-subagent: `/code-review` and `security-check` start subagents of their own).
+subagent: `security-check` starts subagents of its own).
 
 ## Steps
 

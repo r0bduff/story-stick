@@ -1,6 +1,7 @@
 # Review rules
 
-Claude Code's `/code-review` follows this file (from the default branch). These are Cut Once (C1X)
+`review-code` has `/ponytail-review` apply this file (and Claude Code's `/code-review` reads it from
+the default branch when ponytail isn't installed). These are Cut Once (C1X)
 rules from `CLAUDE.md` and `docs/requirements/README.md`. Keep it short; it applies to every review.
 
 - **Units.** Internal lengths are `decimal` inches, never `double`; fractions only at display, to the

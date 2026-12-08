@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: "Step: as an agent that did not build it, check a PR against its issue's acceptance criteria, run Claude Code's built-in code review (and security-check when APIs, endpoints, auth or config change), fix what must be fixed, and report in plain language."
+description: "Step: as an agent that did not build it, check a PR against its issue's acceptance criteria, run ponytail's code review (and security-check when APIs, endpoints, auth or config change), fix what must be fixed, and report in plain language."
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md` and `docs/story-stick/plain-language.md`.
@@ -20,7 +20,7 @@ name) with the card's `Claimed by` field. Same → stop and say a fresh agent mu
 
 1. **Check out the PR branch.** `gh pr checkout <pr>`, then `git fetch origin`.
 
-2. **Acceptance criteria (ours; the built-in review doesn't know them).** The PR's `Card: #<n>` and
+2. **Acceptance criteria (ours; the code review doesn't know them).** The PR's `Card: #<n>` and
    `Spec:` lines give the card and the requirement file; read the file on the PR branch (its ACs,
    numbered `ST-NN.AC<n>`, and "Verified when"), plus its golden cases. For each AC, find the
    evidence: a test named after it, or for UI a stated manual check and screenshots at phone and
@@ -28,10 +28,13 @@ name) with the card's `Claimed by` field. Same → stop and say a fresh agent mu
    `## Implementation notes` are filled; no requirement text, golden-case value or decision was
    changed; a Back end card stayed out of `web/`; tests load golden cases from JSON.
 
-3. **Code review (built in).** Run Claude Code's bundled `code-review` skill on the PR:
-   `/code-review high <pr>`. It reports correctness bugs and follows the repo's `REVIEW.md`. Wait for
-   its findings before continuing. Don't pass `--fix` or `--comment`: findings are sorted in step 5
-   and posted once in step 7.
+3. **Code review (ponytail).** Run the ponytail plugin's review on the PR branch:
+   `/ponytail-review the changes on this branch against origin/release/<version> (PR #<pr>); also apply every rule in REVIEW.md`.
+   It reads the code the change touches, not only the diff, and reports bugs, risks, load, missing
+   tests, speed and code that shouldn't exist; `REVIEW.md` holds C1X's own rules, which it doesn't
+   know otherwise. Wait for its findings. Report only: don't let it edit, since findings are sorted
+   in step 5 and posted once in step 7. **Plugin not installed** (no `ponytail-review` skill) → run
+   Claude Code's `/code-review high <pr>` instead (it reads `REVIEW.md` itself) and say so in step 7.
 
 4. **Security review, when it applies.** Run the `security-check` skill if the diff
    (`gh pr diff <pr> --name-only`, plus the content) touches any of:

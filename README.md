@@ -20,9 +20,10 @@ requirement files, release records, release gate and UAT/publish workflows. It b
   give each a card on the board that links to its file.
 - **No leftover docs:** requirement files and ADRs change only through a PR into the open release.
   A hook stops agents editing them anywhere else, and a release won't ship with one pending.
-- **Hands-off build and review:** a loop on your PC starts fresh headless sessions: one builds a Ready card on `story/<EP>/<ST-NN>`, another
-  reviews it against the ACs with Claude Code's built-in code review (plus a security review when
-  APIs, auth or config change) and merges it into the release branch.
+- **Hands-off build and review:** a loop on your PC starts fresh headless sessions: one builds a
+  Ready card on `story/<EP>/<ST-NN>` the ponytail way (the smallest change that fully solves it),
+  another reviews it against the ACs with `/ponytail-review` (plus a security review when APIs, auth
+  or config change) and merges it into the release branch. Needs the ponytail plugin (setup step 7).
 - **Test as you go:** every merge deploys UAT as the next release candidate, checked against
   `c1x-uat.duffhome.net/api/v1/health` and the UAT tests at phone and desktop size.
 - **Simple production:** you approve an rc; `ship-release` writes the release notes and CHANGELOG,
@@ -76,7 +77,7 @@ kit/                         copied into C1X by install.sh
                              guard-docs.mjs (hook: requirement edits only on req/story/fix/qa branches)
   .claude/skills/            workflows and step skills
   docs/story-stick/          workflow (diagrams + setup), rules, plain-language guide
-  REVIEW.md                  rules the built-in /code-review follows
+  REVIEW.md                  C1X rules /ponytail-review applies in review-code
 install.sh
 install-hook.mjs             adds the guard hook to .claude/settings.json (used by install.sh)
 tests/                       node --test tests/
