@@ -25,6 +25,8 @@ Arguments: $ARGUMENTS — path to a requirements doc (e.g. `docs/requirements/fo
    version if none is open. Write every story with the `create-story` template (step 2 only, no
    filing). For each: size, and blocked-by by draft title. If you depart from the doc, mark it
    `(deviation)` with a one-line reason.
+   **Never edit the requirements doc in place.** Answers from Discover and `(deviation)` notes that
+   belong in the doc are collected and written in step 5.
 4. **Show the breakdown.**
    ```text
    Epic: <title>
@@ -36,16 +38,20 @@ Arguments: $ARGUMENTS — path to a requirements doc (e.g. `docs/requirements/fo
    ```
    Then each story's full body. Ask: **"File these?"** Robert may edit, merge, split or drop.
    Nothing is created before yes.
-5. **File, in order.** The epic first (`file-issue`, Type Epic, column Backlog). Then each story with
+5. **Update the doc.** If Discover answers or deviations should be written into the doc, run
+   `update-requirements` once with all of them, as part of the same yes (show the doc diff alongside
+   the breakdown in step 4). It opens one PR into the open release (or `main`) and merges it. Nothing to
+   write → skip.
+6. **File, in order.** The epic first (`file-issue`, Type Epic, column Backlog). Then each story with
    `file-issue`: parent = the epic, column Ready (Robert approved them), release = its version,
    blockers = the numbers
    `file-issue` returned for earlier stories. Never write a number you didn't get back from GitHub.
-6. **Hand off.**
+7. **Hand off.**
    ```text
    Planned
    - **<Epic> (#<n>)**: <k> stories across <releases>; <first> is ready to build.
    Steps the agent does
    - build takes stories in order as blockers clear.
    Steps you must do
-   - <run cut-release <version> if no release is open | answer Decision #<n> | nothing required from you>
+   - <merge requirements PR #<n> if you held it back | run cut-release <version> if no release is open | answer Decision #<n> | nothing required from you>
    ```

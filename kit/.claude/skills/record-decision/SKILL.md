@@ -29,6 +29,8 @@ Arguments: $ARGUMENTS — the issue number and the question.
      highest existing file. Commit and push it on the branch.
    - No branch (planning): file it as an issue instead with `file-issue`, Type **Decision**, the
      record as its body, status `backlog`.
+   - Never write a decision file on `main` or a release branch (a hook blocks it). If Robert wants
+     an answered planning decision kept as a file, write it with `update-requirements`.
 3. **Link it.** Comment on issue #<n>: the question in one sentence, the recommendation, and a link
    to the record.
 4. **Park the card.** `move-card <n> needsRobert "<the question in one sentence>"`. Stop work on
