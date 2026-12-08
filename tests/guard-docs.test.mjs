@@ -19,10 +19,14 @@ test('blocks edit on main', () => {
   assert.ok(r.reason.startsWith(BLOCK));
 });
 test('blocks on release branch', () => assert.equal(at('docs/requirements/a.md', 'release/0.3.0').allow, false));
-test('blocks decisions folder', () => assert.equal(at('docs/decisions/0007-x.md', 'main').allow, false));
+test('blocks adr folder', () => assert.equal(at('docs/adr/0007-x.md', 'main').allow, false));
 test('allows req branch', () => assert.equal(at('docs/requirements/a.md', 'req/tabs-answers').allow, true));
-test('allows story branch', () => assert.equal(at('docs/requirements/a.md', '42-cut-list').allow, true));
-test('allows hotfix', () => assert.equal(at('docs/decisions/0001-x.md', 'hotfix/50-login').allow, true));
+test('allows story branch', () => assert.equal(at('docs/requirements/EP-Tote-Wall/ST-02_X.md', 'story/EP-Tote-Wall/ST-02').allow, true));
+test('allows fix branch', () => assert.equal(at('docs/requirements/defects/DF-003_X.md', 'fix/DF-003').allow, true));
+test('allows qa branch', () => assert.equal(at('docs/requirements/releases/REL-0.3.0.md', 'qa/REL-0.3.0').allow, true));
+test('blocks adr on release branch', () => assert.equal(at('docs/adr/0013-x.md', 'release/0.3.0').allow, false));
+test('blocks old numeric story branch', () => assert.equal(at('docs/requirements/a.md', '42-cut-list').allow, false));
+
 test('allows other files on main', () => assert.equal(at('src/app.ts', 'main').allow, true));
 test('ignores sibling prefix', () => assert.equal(at('docs/requirements-old.md', 'main').allow, true));
 test('blocks windows-style path', () => {
@@ -31,7 +35,7 @@ test('blocks windows-style path', () => {
 });
 test('blocks detached head', () => assert.equal(at('docs/requirements/a.md', '').allow, false));
 test('honours config', () => {
-  const config = { docs: { requirements: 'specs', branchPrefix: 'plan/' } };
+  const config = { docs: { requirements: 'specs', editBranches: ['plan/'] } };
   assert.equal(at('specs/a.md', 'main', config).allow, false);
   assert.equal(at('specs/a.md', 'plan/x', config).allow, true);
   assert.equal(at('specs/a.md', 'req/x', config).allow, false);

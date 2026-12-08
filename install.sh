@@ -18,7 +18,7 @@ keep() {  # copy only if the target doesn't exist yet
 }
 
 echo "Installing Story Stick into $DEST"
-mkdir -p "$DEST/.claude/skills" "$DEST/.claude/scripts" "$DEST/docs/story-stick" "$DEST/docs/decisions"
+mkdir -p "$DEST/.claude/skills" "$DEST/.claude/scripts" "$DEST/docs/story-stick"
 
 cp -R "$SRC/kit/.claude/skills/." "$DEST/.claude/skills/";        echo "  updated  .claude/skills/"
 cp -R "$SRC/kit/.claude/scripts/." "$DEST/.claude/scripts/";      echo "  updated  .claude/scripts/"
@@ -30,8 +30,6 @@ cp "$SRC/THIRD_PARTY_NOTICES.md" "$DEST/docs/story-stick/THIRD_PARTY_NOTICES.md"
 
 keep "$SRC/kit/.claude/story-stick.json" "$DEST/.claude/story-stick.json"
 keep "$SRC/kit/REVIEW.md" "$DEST/REVIEW.md"
-keep "$SRC/kit/docs/decisions/0000-template.md" "$DEST/docs/decisions/0000-template.md"
-keep "$SRC/templates/deploy-uat.yml" "$DEST/.github/workflows/deploy-uat.yml"
 
 if ! grep -qxF ".uat/" "$DEST/.gitignore" 2>/dev/null; then
   echo ".uat/" >> "$DEST/.gitignore"; echo "  added    .uat/ to .gitignore"
@@ -41,6 +39,6 @@ cat <<'EOF'
 
 Next:
   1. Fill in .claude/story-stick.json
-  2. Fill in the TODO steps in .github/workflows/deploy-uat.yml
+  2. Set up the board columns, fields and question label (docs/story-stick/workflow.md)
   3. Follow "One-time setup" in docs/story-stick/workflow.md
 EOF

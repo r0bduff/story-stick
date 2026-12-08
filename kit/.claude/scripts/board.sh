@@ -5,11 +5,11 @@
 # Usage:
 #   board.sh add <issue#>                         put the issue on the board
 #   board.sh status <issue#> <status-key>         set Status (keys from story-stick.json "statuses", e.g. inReview)
-#   board.sh set <issue#> "<Field>" "<value>"     set a single-select or text field (Type, Size, Agent)
+#   board.sh set <issue#> "<Field>" "<value>"     set a single-select or text field (Type, Size, Agent, Model, Release, Claimed by)
 #   board.sh clear <issue#> "<Field>"             remove a field's value (e.g. release the Agent claim)
 #   board.sh get <issue#> "<Field>"               print a field's value (empty if unset)
 #   board.sh list <status-key> [<version>]        issue numbers in that column (optionally one release), lowest first
-#   board.sh ready [<version>]                    Ready issues, open and not blocked (optionally one release), lowest first
+#   board.sh ready [<version>]                    Ready issues, open, not blocked, no question label (optionally one release), lowest first
 #   board.sh release                              version of the one open release branch (empty if none)
 #   board.sh parent <child#> <parent#>            make child a sub-issue of parent
 #   board.sh blocked-by <issue#> <blocker#>       mark issue as blocked by blocker
@@ -149,7 +149,9 @@ case "$cmd" in
   list)       list_status "$1" "${2:-}" ;;
   release)    current_release ;;
   ready)
-    blocked="$(gh issue list --repo "$REPO" --state open --search "is:blocked" --limit 500 --json number --jq '.[].number' | sort -n)"
+    # Not pickable: blocked by another issue, or waiting on a question to Robert (the question label).
+    blocked="$( { gh issue list --repo "$REPO" --state open --search "is:blocked" --limit 500 --json number --jq '.[].number'
+                  gh issue list --repo "$REPO" --state open --label "$(cfg questionLabel)" --limit 500 --json number --jq '.[].number'; } | sort -nu)"
     list_status ready "${1:-}" | while read -r n; do
       echo "$blocked" | grep -qx "$n" || echo "$n"
     done ;;

@@ -1,48 +1,66 @@
 {
   "product": "Cut Once",
-  "repo": "OWNER/c1x",
+  "repo": "r0bduff/c1x",
   "mainBranch": "main",
   "release": {
     "branchPrefix": "release/",
-    "tagPrefix": "v"
+    "tagPrefix": "v",
+    "recordDir": "docs/requirements/releases",
+    "versionFile": "Directory.Build.props",
+    "changelog": "CHANGELOG.md"
   },
   "docs": {
     "requirements": "docs/requirements",
-    "decisions": "docs/decisions",
-    "branchPrefix": "req/"
+    "decisions": "docs/adr",
+    "editBranches": ["req/", "story/", "fix/", "qa/"],
+    "docsOnlyPaths": ["docs/", "prototypes/", "*.md"]
   },
   "project": {
-    "owner": "@me",
+    "owner": "r0bduff",
     "number": 1
   },
   "statuses": {
     "backlog": "Backlog",
     "ready": "Ready",
-    "inProgress": "In Progress",
-    "inReview": "In Review",
+    "inProgress": "In progress",
+    "inReview": "In review",
     "uat": "In UAT",
-    "accepted": "Accepted",
-    "needsRobert": "Needs Robert",
     "done": "Done"
   },
   "fields": {
     "type": "Type",
     "size": "Size",
     "agent": "Agent",
-    "release": "Release"
+    "model": "Model",
+    "release": "Release",
+    "claim": "Claimed by"
   },
-  "types": ["Epic", "Story", "Defect", "Chore", "Decision"],
+  "types": ["Epic", "Story", "CR", "Defect"],
+  "questionLabel": "question",
+  "cr06Marker": ".github/board.json",
   "checks": [
-    { "name": "api build", "command": "dotnet build --nologo" },
-    { "name": "api tests", "command": "dotnet test --nologo" },
+    { "name": "api restore", "command": "dotnet restore Plans.sln" },
+    { "name": "api build", "command": "dotnet build Plans.sln --no-restore -c Release" },
+    { "name": "api tests", "command": "dotnet test Plans.sln --no-build -c Release --verbosity quiet" },
+    { "name": "web install", "command": "npm --prefix web ci" },
     { "name": "web build", "command": "npm --prefix web run build" },
-    { "name": "web tests", "command": "npm --prefix web test -- --watch=false" }
+    { "name": "web tests", "command": "cd web && npx ng test --watch=false" },
+    { "name": "release scripts", "command": "node --test .github/scripts/" }
   ],
   "uat": {
     "deployWorkflow": "deploy-uat.yml",
-    "url": "https://staging.c1x.duffhome.net",
-    "pages": ["/"]
+    "url": "https://c1x-uat.duffhome.net",
+    "health": "/api/v1/health",
+    "smokeCommand": "dotnet test tests/Plans.Uat.Tests",
+    "pages": ["/", "/tote-wall"]
   },
-  "productionDeployWorkflow": "deploy.yml",
-  "productionUrl": "https://c1x.duffhome.net"
+  "production": {
+    "workflow": "publish.yml",
+    "url": "https://c1x.duffhome.net",
+    "health": "/api/v1/health"
+  },
+  "viewports": {
+    "phone": { "width": 375, "height": 812, "touch": true },
+    "desktop": { "width": 1280, "height": 800 }
+  }
 }

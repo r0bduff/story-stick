@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // guard-docs.mjs - Claude Code PreToolUse hook.
-// Blocks edits to the requirements and decision-record folders unless the current branch is a
-// requirements branch (req/*), a story branch (<n>-...) or a hotfix branch (hotfix/*), so every
-// change to them reaches the open release through a PR (see the update-requirements skill).
+// Blocks edits to the requirements and ADR folders unless the current branch is one whose changes
+// reach the open release through a PR: req/* (update-requirements), story/* and fix/* (a story's own
+// implementation notes) or qa/* (the QA agent's release record and defect files).
+// Branch prefixes and folders come from "docs" in .claude/story-stick.json.
 // Reads the hook's JSON on stdin. Exit 0 = allow; exit 2 = block, with the reason on stderr.
 // Anything it can't work out (bad input, not a git repo) is allowed: the rule in rules.md still applies.
 import { execFileSync } from 'node:child_process';
@@ -10,7 +11,11 @@ import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const DEFAULTS = { requirements: 'docs/requirements', decisions: 'docs/decisions', branchPrefix: 'req/' };
+export const DEFAULTS = {
+  requirements: 'docs/requirements',
+  decisions: 'docs/adr',
+  editBranches: ['req/', 'story/', 'fix/', 'qa/'],
+};
 const BLOCK = 'Requirements change: run update-requirements.';
 
 // Forward slashes, no trailing slash; lowercase Windows drive paths (case-insensitive file system).
@@ -35,7 +40,7 @@ export function decide({ filePath, branch, repoRoot, config }) {
   if (!folder) return { allow: true };
 
   const b = branch ?? '';
-  if (b && (b.startsWith(docs.branchPrefix) || /^[0-9]+-/.test(b) || b.startsWith('hotfix/'))) {
+  if (b && docs.editBranches.some((p) => b.startsWith(p))) {
     return { allow: true };
   }
   const where = b ? `branch ${b}` : 'a detached HEAD';
@@ -43,8 +48,8 @@ export function decide({ filePath, branch, repoRoot, config }) {
     allow: false,
     reason:
       `${BLOCK} ${rel} is in ${folder}/, which only changes through a PR into the open release. ` +
-      `You're on ${where}. Use the update-requirements skill: it branches to ${docs.branchPrefix}<slug>, ` +
-      `makes the edit there and opens the PR. (Story and hotfix branches may also edit these files.)`,
+      `You're on ${where}. Use the update-requirements skill: it branches to ${docs.editBranches[0]}<slug>, ` +
+      `makes the edit there and opens the PR. (Branches that may edit them: ${docs.editBranches.join(', ')}.)`,
   };
 }
 
