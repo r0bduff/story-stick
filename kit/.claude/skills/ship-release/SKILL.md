@@ -24,7 +24,8 @@ Arguments: $ARGUMENTS — nothing to prepare the release PR, or `finish` after R
    - Merged but not Accepted (In UAT): list them. Robert accepts them, or runs `revert-story`.
    Anything left → `NOT READY`, listing each with its column, and stop.
 3. **No requirements left over.** Doc folders and `branchPrefix` come from `docs` in config
-   (defaults `docs/requirements`, `docs/decisions`, `req/`). `NOT READY` if any of these, listing each
+   (defaults `docs/requirements`, `docs/decisions`, `req/`). `git fetch --prune origin` first.
+   `NOT READY` if any of these, listing each
    with what to do:
    - an open PR into the release branch from a `<branchPrefix>` branch
      (`gh pr list --base <release branch> --state open --json number,title,headRefName`):
