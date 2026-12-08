@@ -48,21 +48,36 @@ jobs:
             echo "NEW_TAG=true" >> "$GITHUB_ENV"
           fi
 
+      # A requirements PR (update-requirements) only changes the doc folders. Don't cut a new
+      # candidate for it: UAT keeps the last one, and ship-release accepts doc-only changes after it.
+      # Keep these paths in step with "docs" in .claude/story-stick.json.
+      - name: Skip doc-only changes
+        if: env.NEW_TAG == 'true'
+        run: |
+          prev="$(git tag --list "v${VERSION}-rc.*" --sort=-v:refname | head -1)"
+          if [ -n "$prev" ] && [ -z "$(git diff --name-only "$prev" HEAD -- . ':!docs/requirements' ':!docs/decisions')" ]; then
+            echo "SKIP=true" >> "$GITHUB_ENV"
+            echo "### Docs-only change; UAT is still $prev" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build
+        if: env.SKIP != 'true'
         run: |
           echo "TODO: build the API and web app for $RC_TAG (e.g. dotnet publish, npm run build)"
           exit 1
 
       - name: Deploy to UAT
+        if: env.SKIP != 'true'
         run: |
           echo "TODO: deploy the build to the UAT site (staging LXC behind its own Cloudflare tunnel)"
           exit 1
 
       - name: Tag the release candidate (only after a successful deploy)
-        if: env.NEW_TAG == 'true'
+        if: env.NEW_TAG == 'true' && env.SKIP != 'true'
         run: |
           git tag "$RC_TAG" HEAD
           git push origin "$RC_TAG"
 
       - name: Summary
+        if: env.SKIP != 'true'
         run: echo "### UAT is now $RC_TAG ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
