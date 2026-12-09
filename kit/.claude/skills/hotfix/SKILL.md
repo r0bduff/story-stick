@@ -1,32 +1,32 @@
 ---
 name: hotfix
-description: "Workflow: an urgent bug on the live site gets a patch release the C1X way: a defect file and card, release/<x.y.z+1> from main, the fix through the normal build/review loop and UAT, then ship-release."
+description: "Workflow: an urgent bug on the live site gets a patch release: a defect file and card, release/<x.y.z+1> from the main branch, the fix through the normal build/review loop and UAT, then ship-release."
 model: sonnet
 effort: high
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run.
-C1X: "Live defects get a patch release (`release/0.x.1` from `main`) through the same steps."
+Live defects get a patch release (`release/x.y.1` from the main branch) through the same steps as any
+release.
 
 Arguments: $ARGUMENTS — the defect (`DF-NNN` / card number) or what's broken on the live site.
 
-**Roll back first if production is badly broken.** Tell Robert the rollback from
-`docs/requirements/releases/README.md` (Branch flow step 8: set `APP_IMAGE` to the previous version
-on the VM and force an update). Agents never touch the VM.
+**Roll back first if production is badly broken.** Tell the owner to redeploy the previous release
+the way the project deploys (`production.workflow` on the previous tag, or the project's own
+rollback). Agents never touch production servers.
 
 ## Steps
 
 1. **Capture.** No defect yet → `defect <description> live`. It files `DF-NNN` with a card.
-2. **Patch release.** Version = latest production tag with patch + 1 (`0.2.0` → `0.2.1`).
+2. **Patch release.** Version = latest production tag with patch + 1 (`1.2.0` → `1.2.1`).
    `cut-release <patch version>` (it opens alongside a minor release if one is open). Set the defect
-   card's Release to it and move it to Ready (Robert asked for the fix by running this).
+   card's Release to it and move it to Ready (the owner asked for the fix by running this).
 3. **Fix.** The build/review loop picks it up like any card: `fix/DF-NNN` off the patch branch,
-   PR into it, review merges, UAT. While a newer minor release branch is open, UAT deploys of the
-   patch use the Deploy to UAT button (CR-06 only auto-deploys the newest branch); `deploy-uat`
-   handles that.
-4. **Ship.** After Robert checks it in UAT: `ship-release` (it targets the open release; with two
-   open, name the patch version). After it's live, `ship-release finish` merges `main` into the
-   other open release branch so the fix is carried forward.
+   PR into it, review merges, UAT. `deploy-uat` presses the deploy button for the patch branch when
+   its merge doesn't deploy on its own.
+4. **Ship.** After the owner checks it in UAT: `ship-release` (it targets the open release; with two
+   open, name the patch version). After it's live, `ship-release finish` merges the main branch into
+   the other open release branch so the fix is carried forward.
 
 ## Recap
 

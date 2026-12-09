@@ -21,7 +21,7 @@ Arguments: $ARGUMENTS — a card number, or nothing (pick the next one).
    - **Sent back first:** `board.sh list inProgress <version>`, the first card whose `Claimed by`
      (`board.sh get <n> "Claimed by"`) is empty (review returned it; its branch and PR exist).
    - **Then new work:** `board.sh ready <version>` (skips blocked cards and cards labelled
-     `question`). Ties go to `docs/requirements/BUILD-ORDER.md` order, then lowest number.
+     `question`). Ties go to `<requirements>/BUILD-ORDER.md` order, then lowest number.
    Neither → `NOTHING READY`.
 4. **Check it.** Release must equal the open version; status Ready (or In progress with empty
    `Claimed by`); no `question` label; not blocked. `Claimed by` = this session → `ALREADY MINE`;
@@ -39,5 +39,5 @@ Arguments: $ARGUMENTS — a card number, or nothing (pick the next one).
 7. **Confirm.** Read `Claimed by` again. Not this session → another agent won the race: `TAKEN`,
    don't build, don't undo their claim.
 
-Report the card number, title, spec path, its Agent (Back end / Front end) and Model fields, and
+Report the card number, title, spec path, its Agent and Model fields, and
 the session name after the verdict.

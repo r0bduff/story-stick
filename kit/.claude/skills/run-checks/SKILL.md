@@ -4,7 +4,6 @@ description: "Step: run the configured build and test commands once on the curre
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md` and `docs/story-stick/plain-language.md`.
-Receipt idea adapted from DevStride's `verification-receipts.md` (MIT).
 
 Arguments: $ARGUMENTS — none.
 
@@ -27,13 +26,13 @@ Arguments: $ARGUMENTS — none.
 5. **Write the receipt** to `.uat/receipts/<tree>.json` (`.uat/` is gitignored):
    ```json
    {"head": "<sha>", "tree": "<tree sha>", "createdAt": "<ISO time>",
-    "results": [{"name": "api tests", "command": "dotnet test --nologo", "status": "pass", "count": "48 tests"}]}
+    "results": [{"name": "tests", "command": "npm test", "status": "pass", "count": "48 tests"}]}
    ```
 6. **Hand back a receipt block** the caller pastes into the PR:
    ```text
    Checks on <short sha>
-   - api build: passed
-   - api tests: passed (48 tests)
-   - web build: failed (see below)
+   - build: passed
+   - tests: passed (48 tests)
+   - lint: failed (see below)
    ```
    Fix-and-rerun is the caller's job. Never edit tests or config to make a check pass.

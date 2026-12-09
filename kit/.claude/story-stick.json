@@ -1,23 +1,23 @@
 {
-  "product": "Cut Once",
-  "repo": "r0bduff/c1x",
+  "repo": "OWNER/REPO",
   "mainBranch": "main",
   "release": {
     "branchPrefix": "release/",
     "tagPrefix": "v",
     "recordDir": "docs/requirements/releases",
-    "versionFile": "Directory.Build.props",
+    "versionCommand": "",
     "changelog": "CHANGELOG.md"
   },
   "docs": {
     "requirements": "docs/requirements",
     "decisions": "docs/adr",
+    "projectRules": "CLAUDE.md",
     "editBranches": ["req/", "story/", "fix/", "qa/"],
-    "docsOnlyPaths": ["docs/", "prototypes/", "*.md"]
+    "docsOnlyPaths": ["docs/", "*.md"]
   },
   "project": {
-    "owner": "r0bduff",
-    "number": 1
+    "owner": "OWNER",
+    "number": 0
   },
   "statuses": {
     "backlog": "Backlog",
@@ -37,33 +37,31 @@
   },
   "types": ["Epic", "Story", "CR", "Defect"],
   "questionLabel": "question",
-  "cr06Marker": ".github/board.json",
-  "checks": [
-    { "name": "api restore", "command": "dotnet restore Plans.sln" },
-    { "name": "api build", "command": "dotnet build Plans.sln --no-restore -c Release" },
-    { "name": "api tests", "command": "dotnet test Plans.sln --no-build -c Release --verbosity quiet" },
-    { "name": "web install", "command": "npm --prefix web ci" },
-    { "name": "web build", "command": "npm --prefix web run build" },
-    { "name": "web tests", "command": "cd web && npx ng test --watch=false" },
-    { "name": "release scripts", "command": "node --test .github/scripts/" }
-  ],
+  "checks": [],
   "uat": {
-    "deployWorkflow": "deploy-uat.yml",
-    "url": "https://c1x-uat.duffhome.net",
-    "health": "/api/v1/health",
-    "smokeCommand": "dotnet test tests/Plans.Uat.Tests",
-    "pages": [".", "tote-wall"]
+    "mode": "none",
+    "url": "",
+    "health": "",
+    "deployWorkflow": "",
+    "autoDeploy": false,
+    "smokeCommand": "",
+    "pages": ["."],
+    "env": {
+      "url": "UAT_URL",
+      "clientId": "UAT_ACCESS_CLIENT_ID",
+      "clientSecret": "UAT_ACCESS_CLIENT_SECRET"
+    }
   },
   "production": {
-    "workflow": "publish.yml",
-    "url": "https://c1x.duffhome.net",
-    "health": "/api/v1/health"
+    "workflow": "",
+    "url": "",
+    "health": ""
   },
   "loop": {
     "maxSteps": 30,
     "allowedTools": [
       "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Agent", "Task", "TodoWrite",
-      "Bash(git:*)", "Bash(gh:*)", "Bash(dotnet:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)",
+      "Bash(git:*)", "Bash(gh:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)",
       "Bash(bash .claude/scripts/board.sh:*)", "Bash(.claude/scripts/board.sh:*)",
       "Bash(curl:*)", "Bash(python3:*)", "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)",
       "Bash(grep:*)", "Bash(mkdir:*)", "Bash(date:*)", "Bash(wc:*)", "Bash(sleep:*)"

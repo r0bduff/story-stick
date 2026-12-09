@@ -1,6 +1,5 @@
-# Plain-language output — how every skill talks to Robert
+# Plain-language output — how every skill talks to the owner
 
-Adapted from DevStride's `plain-language-output.md` (MIT, see THIRD_PARTY_NOTICES.md).
 Every skill reads this once per run and applies it to every message, issue body, PR comment,
 recap and release note. Technical accuracy stays; jargon goes.
 
@@ -33,7 +32,7 @@ it **unverified**.
 ## Handoffs separate who does what
 
 Every handoff or recap ends with two lists: **Steps the agent does** and **Steps you must do**.
-Every action Robert personally performs (approve, test in UAT, merge, log in) goes in the second
+Every action the owner personally performs (approve, test in UAT, merge, log in) goes in the second
 list, in order. If there is none, write **nothing required from you**.
 
 ## Describe behaviour, never mechanism
@@ -48,11 +47,11 @@ When describing finished or planned work for a person (issue summaries, recaps, 
 
 Wanted:
 
-> **Cut lists match the size you entered (#42).** When you change a plan's width or height, the
-> downloaded cut list now uses those exact measurements. Before, it kept the plan's default sizes.
+> **Invoices show the date you picked (#42).** When you change an invoice's date, the downloaded
+> PDF now shows that date. Before, it kept the day the invoice was created.
 
-Not wanted, though every word is true: "PatternExportService now reads ConfiguratorState
-dimensions instead of PlanTemplate defaults."
+Not wanted, though every word is true: "InvoicePdfRenderer now reads InvoiceForm.issueDate
+instead of Invoice.createdAt."
 
 ## Recap shapes
 

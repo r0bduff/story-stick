@@ -11,7 +11,7 @@
 #   board.sh list <status-key> [<version>]        issue numbers in that column (optionally one release), lowest first
 #   board.sh ready [<version>]                    Ready issues, open, every blocker merged (In UAT/Done/closed), no question label, lowest first
 #   board.sh release                              version of the one open release branch (empty if none)
-#   board.sh questions                            open issues waiting on Robert (the question label), lowest first
+#   board.sh questions                            open issues waiting on the owner (the question label), lowest first
 #   board.sh parent <child#> <parent#>            make child a sub-issue of parent
 #   board.sh blocked-by <issue#> <blocker#>       mark issue as blocked by blocker
 #
@@ -216,7 +216,7 @@ case "$cmd" in
   release)    current_release ;;
   questions)  gh issue list --repo "$REPO" --state open --label "$(cfg questionLabel)" --limit 500 --json number --jq '.[].number' | sort -n ;;
   ready)
-    # Not pickable: waiting on a question to Robert (the question label), or blocked by a card that
+    # Not pickable: waiting on a question to the owner (the question label), or blocked by a card that
     # isn't merged yet (see unblocked).
     questions="$(gh issue list --repo "$REPO" --state open --label "$(cfg questionLabel)" --limit 500 --json number --jq '.[].number')"
     list_status ready "${1:-}" | while read -r n; do

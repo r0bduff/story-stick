@@ -1,10 +1,10 @@
 ---
 name: security-check
-description: "Step: security review of the current branch's changes against origin's default branch, using Anthropic's /security-review prompt plus C1X rules. Run whenever a change touches APIs, endpoints, auth, config, deploy or file generation."
+description: "Step: security review of the current branch's changes against origin's default branch, using Anthropic's /security-review prompt plus the project's own security rules. Run whenever a change touches APIs, endpoints, auth, config, deploy or file generation."
 allowed-tools: Bash(git diff:*), Bash(git status:*), Bash(git log:*), Bash(git show:*), Bash(git remote show:*), Read, Glob, Grep, LS, Task, Agent
 ---
 
-<!-- Prompt below is Anthropic's security-review.md from github.com/anthropics/claude-code-security-review (MIT, see THIRD_PARTY_NOTICES.md), with a C1X section added before START ANALYSIS and its last line scoped to standalone runs. Needs origin/HEAD: run `git remote set-head origin -a` once. -->
+<!-- Prompt below is Anthropic's security-review.md from github.com/anthropics/claude-code-security-review (MIT, see THIRD_PARTY_NOTICES.md), with a project section added before START ANALYSIS and its last line scoped to standalone runs. Needs origin/HEAD: run `git remote set-head origin -a` once. -->
 
 
 You are a senior security engineer conducting a focused security review of the changes on this branch.
@@ -184,13 +184,13 @@ FALSE POSITIVE FILTERING:
 > - 4-6: Medium confidence, needs investigation
 > - 7-10: High confidence, likely true vulnerability
 
-C1X-SPECIFIC DIRECTIONS:
+PROJECT-SPECIFIC DIRECTIONS:
 
-This is a C# (ASP.NET Core) API with an Angular front end, self-hosted on Proxmox behind a Cloudflare tunnel, with staging behind Cloudflare Access. In addition to the categories above, examine:
-- Every new or changed endpoint (controllers, `[Http*]` attributes, minimal API `Map*` calls): input validation on dimensions and plan parameters (type, range, units), and whether the endpoint should require auth.
-- Pattern and cut-list file generation: path traversal or injection through user-supplied names or parameters, and unbounded sizes that could produce huge files.
-- CORS, forwarded-header and HTTPS settings in `Program.cs` and `appsettings*.json`, given traffic arrives through a Cloudflare tunnel.
-- Secrets or tokens committed in code, config, GitHub Actions workflows or Cloudflare/Proxmox config.
+Read the project rules file named by `docs.projectRules` in `.claude/story-stick.json` (default `CLAUDE.md`). If it has a `## Security` section, apply it: it says what the project is, how it's hosted and what to examine. In addition to the categories above, examine:
+- Every new or changed endpoint: input validation (type, range, units), and whether it should require auth.
+- File generation, uploads and downloads: path traversal or injection through user-supplied names or parameters, and unbounded sizes that could produce huge files.
+- CORS, forwarded-header and HTTPS settings, especially when traffic arrives through a proxy or tunnel.
+- Secrets or tokens committed in code, config, GitHub Actions workflows or hosting config.
 - GitHub Actions workflows: untrusted input in `run:` steps, overly broad `permissions`, and secrets exposed to pull-request runs.
 - Anything that trusts data from the browser that should be computed or checked on the server.
 

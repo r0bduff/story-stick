@@ -2,7 +2,7 @@
 name: status
 model: haiku
 effort: low
-description: "Workflow: one-screen summary of the board for Robert — what needs him first, then what is in UAT, in flight, blocked, stale, and recently done."
+description: "Workflow: one-screen summary of the board for the owner — what needs them first, then what is in UAT, in flight, blocked, stale, and recently done."
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` once per run.
@@ -43,4 +43,4 @@ Up next
 - <count> stories already planned for later releases
 ```
 
-3. End with one line: the single most useful thing Robert could do next.
+3. End with one line: the single most useful thing the owner could do next.

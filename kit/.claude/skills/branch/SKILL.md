@@ -19,8 +19,8 @@ Arguments: $ARGUMENTS — the card number and its spec path (from `claim`).
 3. **Base.** The open release branch, `release/<board.sh release>`. The card's Release must equal
    that version; otherwise `BLOCKED`, naming both. No open release → `BLOCKED`.
 4. **Name** from the spec path:
-   - `docs/requirements/EP-<Name>/ST-NN_…` or `CR-NN_…` → `story/EP-<Name>/ST-NN` (or `…/CR-NN`).
-   - `docs/requirements/defects/DF-NNN_…` → `fix/DF-NNN`.
+   - `<requirements>/EP-<Name>/ST-NN_…` or `CR-NN_…` → `story/EP-<Name>/ST-NN` (or `…/CR-NN`).
+   - `<requirements>/defects/DF-NNN_…` → `fix/DF-NNN`.
 5. **Already there?** `git ls-remote --heads origin <name>` or `gh issue develop <n> --list`. If it
    exists, check it out, pull it, report `REUSED`.
 6. **Create.** `gh issue develop <n> --base <base> --name <name> --checkout` (links the branch to the

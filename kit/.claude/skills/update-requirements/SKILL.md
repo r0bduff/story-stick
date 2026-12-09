@@ -2,7 +2,7 @@
 name: update-requirements
 model: sonnet
 effort: medium
-description: "Workflow: change requirement files (stories, epics, defects, release records, decisions) or ADRs through a PR into the open release branch (main if none is open), show Robert the diff, and merge it after he says yes, so every doc change ships with a release and nothing is left over. Also used by plan, create-story, defect and the release skills."
+description: "Workflow: change requirement files (stories, epics, defects, release records, decisions) or ADRs through a PR into the open release branch (the main branch if none is open), show the owner the diff, and merge it after they say yes, so every doc change ships with a release and nothing is left over. Also used by plan, create-story, defect and the release skills."
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run.
@@ -10,7 +10,7 @@ description: "Workflow: change requirement files (stories, epics, defects, relea
 Arguments: $ARGUMENTS — what to change, in plain words, and which doc if known. Called by `plan`,
 `create-story`, `defect`, `record-decision`, `cut-release` and `ship-release` with the files to write.
 
-Folders come from `docs` in `.claude/story-stick.json` (`docs/requirements` and `docs/adr`).
+Folders come from `docs` in `.claude/story-stick.json` (`docs.requirements` and `docs.decisions`).
 Below, **doc folders** means those two folders. Branches are `req/<slug>`.
 
 ## Verdict
@@ -22,7 +22,7 @@ Below, **doc folders** means those two folders. Branches are `req/<slug>`.
 Requirements and decision records only change through this skill (or on a story or hotfix
 branch, as part of that story). A hook blocks edits to the doc folders anywhere else. The PR goes
 into whichever release is open, **whatever release the change plans for**: notes for 0.4.0 written
-while 0.3.0 is open ship with 0.3.0. Docs don't change the site, so that's harmless, and it means
+while 0.3.0 is open ship with 0.3.0. Docs don't change the product, so that's harmless, and it means
 every release carries every doc change made while it was open.
 
 ## Steps (stop at any failure and say why)
@@ -54,11 +54,11 @@ every release carries every doc change made while it was open.
    <release(s) and issue numbers this affects, or "no issues yet">
    ```
 9. **Ask once.** Show the diff (or a faithful summary if it's long, with the file list) and ask, with the PR link:
-   **"Merge this into <base>?"** Called by another workflow after Robert already said yes to these
+   **"Merge this into <base>?"** Called by another workflow after the owner already said yes to these
    exact files → don't ask again; go straight to merge.
 10. **Merge on yes.** `gh pr merge <pr> --merge --delete-branch`, then switch back to the branch
-    you started on. A docs-only merge into a release branch doesn't deploy UAT (C1X's RP-D10
-    docs-only skip). **On no or not yet:** leave the PR open and say that `ship-release` won't
+    you started on. A docs-only merge into a release branch doesn't deploy UAT (`deploy-uat`
+    skips docs-only changes). **On no or not yet:** leave the PR open and say that `ship-release` won't
     ship until it's merged or closed.
 
 ## Recap

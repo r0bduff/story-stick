@@ -2,16 +2,17 @@
 name: build
 model: sonnet
 effort: high
-description: "Workflow: take the next Ready card in the open release (or a sent-back one), build its story file on story/<EP>/<ST-NN> or fix/DF-NNN per C1X's agent rules, run checks, fill in the story's implementation notes, open the PR into the release branch, and move the card to In review."
+description: "Workflow: take the next Ready card in the open release (or a sent-back one), build its story file on story/<EP>/<ST-NN> or fix/DF-NNN per the agent rules, run checks, fill in the story's implementation notes, open the PR into the release branch, and move the card to In review."
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run.
-Adapted from DevStride's Build workflow (MIT): start → build → hand to review.
+Start → build → hand to review.
 
 Arguments: $ARGUMENTS — a card number, or nothing for the next one in the open release.
 
-**C1X's agent rules apply in full:** `docs/requirements/README.md` → "Agent rules" (1–10) and
-"Phones first". This skill is how they're carried out; where they differ, the README wins.
+**The agent rules apply in full:** `docs/story-stick/requirements.md` → "Agent rules" (1–10), plus
+the project rules file (`docs.projectRules`). This skill is how they're carried out; where they
+differ, the project rules win.
 
 ## Steps
 
@@ -36,7 +37,7 @@ build just reports it).
 
 ### 4. Read the work
 
-Exactly the README's read set: `CLAUDE.md`, the epic's `epic.md` and `decisions.md`, the story (or
+Exactly agent rule 2's read set: the project rules file, the epic's `epic.md` and `decisions.md`, the story (or
 CR, or defect) file, its golden cases, and the design-doc sections it cites. For a CR, also the
 story it changes. **Sent back** (a PR already exists): also the latest review comment on the PR;
 its fix list is the work. Nothing else unless the story needs it.
@@ -49,16 +50,16 @@ its fix list is the work. Nothing else unless the story needs it.
   codebase, standard library or an installed package already has before writing new code; no options,
   layers or "for later" code nobody asked for; never cut validation, error handling, security or
   accessibility.
-- **Lane:** the card's Agent field. Back end stays out of `web/` (unless the story names a `web/`
-  file); Front end works in `web/`. Respect the layer rules in `CLAUDE.md`.
+- **Lane:** the card's Agent field, as the project rules define the lanes. Respect any layer or
+  folder rules there.
 - **Tests prove the ACs:** each AC gets a test named after it (`ST02_AC3_…`, `DF007_…`); golden cases
-  are loaded from `golden-cases.json`, never copied. Front-end stories add Playwright tests at phone
-  (375×812, touch) and desktop (1280×800) and take screenshots of every screen touched, both sizes.
+  are loaded from `golden-cases.json`, never copied. UI stories add browser tests at every size in
+  `viewports` and take screenshots of every screen touched, at each size.
 - A defect fix adds a test that fails without it, and the golden case the defect file asks for.
 - Never change requirement text, golden-case expected values or decisions. If one looks wrong:
   `record-decision`, stop.
 - Commit in small steps; messages say what changed and end with `Card: #<n>`.
-- Keep usage lean (README rule 10): no brainstorming or plan-writing skills, no subagents per task,
+- Keep usage lean (agent rule 10): no brainstorming or plan-writing skills, no subagents per task,
   quiet test output, don't poll CI.
 
 ### 7. Implementation notes

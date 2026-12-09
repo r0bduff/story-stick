@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install.sh - copy Story Stick into a project.
 # Usage: ./install.sh <path-to-project>
-# Never overwrites your settings, review rules or deploy workflow if they already exist;
+# Never overwrites your settings or review rules if they already exist;
 # skills, scripts and Story Stick docs are updated in place (re-run to upgrade).
 set -euo pipefail
 
@@ -42,8 +42,7 @@ fi
 
 cat <<'EOF'
 
-Next:
-  1. Fill in .claude/story-stick.json
-  2. Set up the board columns, fields and question label (docs/story-stick/workflow.md)
-  3. Follow "One-time setup" in docs/story-stick/workflow.md
+Next: open Claude Code in this repo and run /setup.
+It reads the repo, proposes .claude/story-stick.json, project rules and REVIEW.md,
+and sets up the GitHub board. See "Getting started" in docs/story-stick/workflow.md.
 EOF

@@ -1,34 +1,38 @@
 // smoke.mjs - load UAT pages at desktop and mobile size, record errors, save screenshots.
 // Usage: node .claude/scripts/smoke.mjs <baseUrl> <outDir> <path> [<path> ...]
-// Paths are relative to the site: "." is the home page, "tote-wall" is /tote-wall. Leave off the leading
-// slash: Git Bash on Windows rewrites an argument like "/tote-wall" into "C:/Program Files/Git/tote-wall".
-// Behind Cloudflare Access: C1X_UAT_CF_ACCESS_CLIENT_ID and C1X_UAT_CF_ACCESS_CLIENT_SECRET (a service
-// token; see C1X docs/qa/README.md). Never printed. CF_ACCESS_CLIENT_ID/SECRET still work as fallbacks.
+// Paths are relative to the site: "." is the home page, "about" is /about. Leave off the leading
+// slash: Git Bash on Windows rewrites an argument like "/about" into "C:/Program Files/Git/about".
+// Sizes come from `viewports` in .claude/story-stick.json. With uat.mode "access" (a site behind
+// Cloudflare Access), the service token is read from the variables named in uat.env (default
+// UAT_ACCESS_CLIENT_ID / UAT_ACCESS_CLIENT_SECRET; CF_ACCESS_CLIENT_ID/SECRET also work). Never printed.
 // Needs Playwright once per machine: npm i -D playwright && npx playwright install chromium
 // Prints one JSON summary. Exit code 0 = every page loaded with no errors, 1 = something failed.
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [, , baseUrl, outDir, ...args] = process.argv;
 if (!baseUrl || !outDir || args.length === 0) {
-  console.error('usage: node smoke.mjs <baseUrl> <outDir> <path> [<path> ...]   (e.g. . tote-wall)');
+  console.error('usage: node smoke.mjs <baseUrl> <outDir> <path> [<path> ...]   (e.g. . about)');
   process.exit(2);
 }
-// "." or "" → "/", "tote-wall" → "/tote-wall". A drive-letter path means Git Bash rewrote "/x" on the way in.
+// "." or "" → "/", "about" → "/about". A drive-letter path means Git Bash rewrote "/x" on the way in.
 const paths = args.map((p) => {
   if (/^[A-Za-z]:[\\/]/.test(p)) {
-    console.error(`smoke.mjs: "${p}" looks like a path Git Bash rewrote. Pass site paths without the leading slash ("." for home, "tote-wall").`);
+    console.error(`smoke.mjs: "${p}" looks like a path Git Bash rewrote. Pass site paths without the leading slash ("." for home, "about").`);
     process.exit(2);
   }
   return p === '.' || p === '' ? '/' : p.startsWith('/') ? p : `/${p}`;
 });
 mkdirSync(outDir, { recursive: true });
 
+let config = {};
+try { config = JSON.parse(readFileSync('.claude/story-stick.json', 'utf8')); } catch { /* defaults below */ }
+const env = config.uat?.env ?? {};
 const site = new URL(baseUrl).origin;
 const headers = {};
-const cfId = process.env.C1X_UAT_CF_ACCESS_CLIENT_ID || process.env.CF_ACCESS_CLIENT_ID;
-const cfSecret = process.env.C1X_UAT_CF_ACCESS_CLIENT_SECRET || process.env.CF_ACCESS_CLIENT_SECRET;
+const cfId = process.env[env.clientId || 'UAT_ACCESS_CLIENT_ID'] || process.env.CF_ACCESS_CLIENT_ID;
+const cfSecret = process.env[env.clientSecret || 'UAT_ACCESS_CLIENT_SECRET'] || process.env.CF_ACCESS_CLIENT_SECRET;
 if (cfId && cfSecret) {
   headers['CF-Access-Client-Id'] = cfId;
   headers['CF-Access-Client-Secret'] = cfSecret;
@@ -46,11 +50,9 @@ async function addAccessHeaders(context) {
   });
 }
 
-// C1X README "Phones first": phone 375×812 with touch, desktop 1280×800.
-const viewports = {
-  phone: { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true },
-  desktop: { viewport: { width: 1280, height: 800 } },
-};
+const sizes = config.viewports ?? { phone: { width: 375, height: 812, touch: true }, desktop: { width: 1280, height: 800 } };
+const viewports = Object.fromEntries(Object.entries(sizes).map(([label, v]) =>
+  [label, { viewport: { width: v.width, height: v.height }, ...(v.touch ? { hasTouch: true, isMobile: true } : {}) }]));
 
 const browser = await chromium.launch();
 const results = [];

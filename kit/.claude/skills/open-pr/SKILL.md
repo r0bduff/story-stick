@@ -1,6 +1,6 @@
 ---
 name: open-pr
-description: "Step: open (or update) the PR for the current story or fix branch into the open release branch, titled and laid out the way C1X's agent rules require, with the Card line CR-06 reads, each acceptance criterion and its proof, and the check receipt."
+description: "Step: open (or update) the PR for the current story or fix branch into the open release branch, titled and laid out the way the agent rules require, with its Card line, each acceptance criterion and its proof, and the check receipt."
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md` and `docs/story-stick/plain-language.md`.
@@ -24,7 +24,7 @@ Arguments: $ARGUMENTS — the card number, the spec path, and the receipt block 
    Card: #<n>
    Spec: <path> · Release <version>
 
-   ## What changes for someone using the site
+   ## What changes for someone using it
    **<Bold outcome headline>.** <What a person experiences now. What happened before.>
 
    ## Acceptance criteria
@@ -32,7 +32,7 @@ Arguments: $ARGUMENTS — the card number, the spec path, and the receipt block 
    - [ ] **ST-NN.AC2** <criterion not met>: <why>
 
    ## Screenshots
-   <front-end stories: every screen touched, phone 375×812 and desktop 1280×800; "back end, none" otherwise>
+   <UI stories: every screen touched, at every size in `viewports`; "no UI, none" otherwise>
 
    ## Technical notes
    <files and approach, for an engineer reading on purpose>
@@ -43,8 +43,8 @@ Arguments: $ARGUMENTS — the card number, the spec path, and the receipt block 
    ## Risk and not done
    <anything skipped, uncertain or deferred; "none" if none>
    ```
-   The `Card: #<n>` line is required: CR-06 reads it to move the card to In UAT. Never write
-   `Closes #<n>`: the card closes when the release goes live.
+   The `Card: #<n>` line is required: review and revert find the card by it, and so can a project's
+   own workflows. Never write `Closes #<n>`: the card closes when the release goes live.
 6. **Create:** `gh pr create --base <base> --title "<title>" --body-file <file>` (ready for review,
    not draft: the review agent merges it).
 7. Read back with `gh pr view <pr> --json number,url,baseRefName` and report the link.

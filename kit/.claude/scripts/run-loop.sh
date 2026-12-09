@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-loop.sh - Story Stick build/review loop. Runs on Robert's PC (Git Bash on Windows).
+# run-loop.sh - Story Stick build/review loop. Runs on your machine (Linux, or Git Bash on Windows).
 # Each step is a fresh headless Claude Code session in the loop's own worktree:
 #   In review card      -> claude -p "/review" --model opus
 #   sent-back card      -> claude -p "/build <n>" --model <card's Model>   (In progress, no "Claimed by")
@@ -21,7 +21,7 @@ ROOT="$(git rev-parse --show-toplevel)"
 STATE="$ROOT/.uat/loop"
 CONFIG="${STORY_STICK_CONFIG:-$ROOT/.claude/story-stick.json}"
 # The default is built as an array, not split from a string, so a checkout path with spaces works
-# (e.g. "C:/Users/me/Documents/Claude Projects/c1x"). STORY_STICK_BOARD is still split on spaces.
+# (e.g. "C:/Users/me/Documents/Claude Projects/app"). STORY_STICK_BOARD is still split on spaces.
 if [ -n "${STORY_STICK_BOARD:-}" ]; then read -ra BOARD <<< "$STORY_STICK_BOARD"; else BOARD=(bash "$ROOT/.claude/scripts/board.sh"); fi
 # The installer puts claude in ~/.local/bin; a shell started before that was on PATH won't see it.
 [[ -z "${STORY_STICK_CLAUDE:-}" ]] && ! command -v claude >/dev/null 2>&1 && [[ -x "$HOME/.local/bin/claude" || -x "$HOME/.local/bin/claude.exe" ]]   && PATH="$HOME/.local/bin:$PATH"
@@ -91,7 +91,7 @@ next_step() {
   echo idle
 }
 
-prepare_worktree() {  # a clean checkout of the release branch, apart from Robert's own
+prepare_worktree() {  # a clean checkout of the release branch, apart from your own
   local version="$1"
   [ -n "${STORY_STICK_SKIP_GIT:-}" ] && return 0
   git -C "$ROOT" fetch -q origin

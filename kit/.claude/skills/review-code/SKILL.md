@@ -23,26 +23,28 @@ name) with the card's `Claimed by` field. Same → stop and say a fresh agent mu
 2. **Acceptance criteria (ours; the code review doesn't know them).** The PR's `Card: #<n>` and
    `Spec:` lines give the card and the requirement file; read the file on the PR branch (its ACs,
    numbered `ST-NN.AC<n>`, and "Verified when"), plus its golden cases. For each AC, find the
-   evidence: a test named after it, or for UI a stated manual check and screenshots at phone and
-   desktop. No evidence = not met = **must fix**. Also check C1X's agent rules: the story's
-   `## Implementation notes` are filled; no requirement text, golden-case value or decision was
-   changed; a Back end card stayed out of `web/`; tests load golden cases from JSON.
+   evidence: a test named after it, or for UI a stated manual check and screenshots at every size in
+   `viewports`. No evidence = not met = **must fix**. Also check the agent rules
+   (`docs/story-stick/requirements.md` and the project rules): the story's `## Implementation notes`
+   are filled; no requirement text, golden-case value or decision was changed; the card stayed in its
+   lane; tests load golden cases from JSON.
 
 3. **Code review (ponytail).** Run the ponytail plugin's review on the PR branch:
    `/ponytail-review the changes on this branch against origin/release/<version> (PR #<pr>); also apply every rule in REVIEW.md`.
    It reads the code the change touches, not only the diff, and reports bugs, risks, load, missing
-   tests, speed and code that shouldn't exist; `REVIEW.md` holds C1X's own rules, which it doesn't
+   tests, speed and code that shouldn't exist; `REVIEW.md` holds the project's own rules, which it doesn't
    know otherwise. Wait for its findings. Report only: don't let it edit, since findings are sorted
    in step 5 and posted once in step 7. **Plugin not installed** (no `ponytail-review` skill) → run
    Claude Code's `/code-review high <pr>` instead (it reads `REVIEW.md` itself) and say so in step 7.
 
 4. **Security review, when it applies.** Run the `security-check` skill if the diff
    (`gh pr diff <pr> --name-only`, plus the content) touches any of:
-   - API endpoints: controllers, `[Http*]` attributes, minimal API `Map*` calls, request/response models
-   - auth, CORS, middleware, `Program.cs`, `appsettings*.json`
-   - pattern or file generation and downloads
-   - `.github/workflows/`, deploy scripts, Cloudflare or Proxmox config
+   - API endpoints, routes, request or response models
+   - auth, CORS, middleware, app startup or settings files
+   - file generation, uploads and downloads
+   - `.github/workflows/`, deploy scripts, hosting or proxy config
    - anything reading secrets or environment variables
+   - anything the project rules' `## Security` section lists
    Not triggered → say "security check: not needed (no API, auth, config or deploy changes)".
    Either way, go on to step 5: the security report is one input to this review, not its end.
 

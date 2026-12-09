@@ -1,6 +1,6 @@
 ---
 name: read-board
-description: "Step: read the live board and return a compact snapshot of every column, which cards wait on a question to Robert, what is blocked, and what finished recently."
+description: "Step: read the live board and return a compact snapshot of every column, which cards wait on a question to the owner, what is blocked, and what finished recently."
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md`.
@@ -16,7 +16,7 @@ Arguments: $ARGUMENTS — optional "since <date>" for the recently-done window (
 1. For each column key in `statuses` (except `done`): `.claude/scripts/board.sh list <key>`, then
    `gh issue view <n> --json number,title,url,updatedAt` for each. Read `Agent` for In Progress.
 2. **Release:** `board.sh release`; every issue with that Release and its column; whether all are
-   In UAT; the REL record's status (`docs/requirements/releases/REL-<version>.md` on the release
+   In UAT; the REL record's status (`<recordDir>/REL-<version>.md` on the release
    branch); the latest rc tag (`git fetch --tags; git tag --list "<tagPrefix><version>-rc.*" --sort=-v:refname | head -1`).
    For In UAT cards, the rc tag they first appeared in.
 3. **Questions:** open cards labelled `question` (`gh issue list --label question --state open --json number,title`),

@@ -1,6 +1,6 @@
 ---
 name: record-decision
-description: "Step: when an agent hits a choice that is Robert's to make, ask it on the card with the question label and stop, instead of guessing. Once Robert answers, record real decisions in the epic's decisions.md (or an ADR) through update-requirements."
+description: "Step: when an agent hits a choice that is the owner's to make, ask it on the card with the question label and stop, instead of guessing. Once the owner answers, record real decisions in the epic's decisions.md (or an ADR) through update-requirements."
 ---
 
 Step skill. If not already read this run, read `docs/story-stick/rules.md` and `docs/story-stick/plain-language.md`.
@@ -14,7 +14,7 @@ Arguments: $ARGUMENTS — the card number and the question.
 ## When to use it
 
 - The story is ambiguous and two reasonable readings build different things.
-- A choice changes scope, cost, data, URLs, the look of the site, or a later feature.
+- A choice changes scope, cost, data, URLs, how the product looks, or a later feature.
 - A golden-case value, requirement or decision looks wrong (agents never change them).
 - Something irreversible or security-related needs a yes.
 - Not for things the agent can settle from the story, the code or the conventions. Decide those
@@ -30,12 +30,12 @@ Arguments: $ARGUMENTS — the card number and the question.
 3. **Stop work on this card.** Do not continue on the recommended option. Release the claim
    (`board.sh clear <n> "Claimed by"`).
 
-Robert answers on the card and removes the label.
+The owner answers on the card and removes the label.
 
-## Record (after Robert answers)
+## Record (after the owner answers)
 
 If the answer is a decision someone will need later (it changes what gets built, or why), add it
-to the epic's `decisions.md` as the next `<KEY>-D<n>` (question, decision, why, date, "Robert"), or
-draft an ADR in `docs/adr/` for an architectural one, through `update-requirements`. A story's
-wording that the answer changes is updated in the same PR. Never write these files on `main` or a
+to the epic's `decisions.md` as the next `<KEY>-D<n>` (question, decision, why, date, "the owner"), or
+draft an ADR in `docs.decisions` for an architectural one, through `update-requirements`. A story's
+wording that the answer changes is updated in the same PR. Never write these files on the main branch or a
 release branch (a hook blocks it).
