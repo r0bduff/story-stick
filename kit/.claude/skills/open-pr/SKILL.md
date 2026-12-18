@@ -6,6 +6,9 @@ description: "Step: open (or update) the PR for the current story or fix branch 
 Step skill. If not already read this run, read `docs/story-stick/rules.md` and `docs/story-stick/plain-language.md`.
 
 Arguments: $ARGUMENTS — the card number, the spec path, and the receipt block from `run-checks`.
+A batch (`build`, Batches) passes every card and spec: title from the first card with
+` (+ <EP-Name>/<ST-NN>, …)`, one `Card: #<n>` line per card at the top, and the acceptance
+criteria grouped under each card's ID.
 
 ## Verdict
 

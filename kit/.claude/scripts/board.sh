@@ -169,16 +169,26 @@ get_field() {
     --jq ".data.repository.issue.projectItems.nodes[] | select(.project.number == $P_NUM) | (.fieldValueByName.name // .fieldValueByName.text // \"\")"
 }
 
+# Reads the open issues, not `gh project item-list`: that costs about 250 of GitHub's 5,000 GraphQL
+# points an hour per call (it emptied the quota and killed the loop, 2026-12-15); this costs 1 per 100.
 list_status() {
-  local name query rel_field
-  name="$(status_name "$1")"
-  query="status:\"$name\" is:issue is:open"
-  if [ -n "${2:-}" ]; then
-    rel_field="$(cfg fields.release | tr '[:upper:]' '[:lower:]')"
-    query="$query $rel_field:\"$2\""
-  fi
-  gh project item-list "$P_NUM" --owner "$P_OWNER" --limit 500 --format json \
-    --query "$query" --jq '.items[].content.number' | sort -n
+  local name want="" rel_field
+  name="$(status_name "$1")"; rel_field="$(cfg fields.release)"
+  [ -n "${2:-}" ] && want=" and .release.name == \"$2\""
+  gh api graphql --paginate -f query='
+    query($owner:String!,$repo:String!,$release:String!,$endCursor:String){
+      repository(owner:$owner,name:$repo){
+        issues(first:100,states:OPEN,after:$endCursor){
+          pageInfo{ hasNextPage endCursor }
+          nodes{ number projectItems(first:20){ nodes{
+            project{ number }
+            status:fieldValueByName(name:"Status"){ ... on ProjectV2ItemFieldSingleSelectValue{ name } }
+            release:fieldValueByName(name:$release){ ... on ProjectV2ItemFieldSingleSelectValue{ name } }
+          } } }
+        }
+      }
+    }' -f owner="$OWNER" -f repo="$NAME" -f release="$rel_field" \
+    --jq ".data.repository.issues.nodes[] | select(any(.projectItems.nodes[]; .project.number == $P_NUM and .status.name == \"$name\"$want)) | .number" | sort -n
 }
 
 current_release() {

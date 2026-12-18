@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Stick: how the workflow runs</title>
+<style>
+  :root {
+    --ink: #1f2328; --muted: #59636e; --line: #d1d9e0; --paper: #ffffff; --wash: #f6f8fa;
+    --you: #0f6e56; --you-bg: #e1f5ee;
+    --agent: #534ab7; --agent-bg: #eeedfe;
+    --gh: #9a6700; --gh-bg: #fff8c5;
+    --env: #a8401c; --env-bg: #fde9e1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--wash); }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 48px 0 8px; }
+  p.lede { color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+  p.note { color: var(--muted); font-size: 14px; max-width: 820px; }
+  code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; background: #eff1f3; padding: 1px 5px; border-radius: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 20px; font-size: 13px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 2px solid; }
+
+  /* Swimlanes: one row per actor, one column per stage. */
+  .lanes { display: grid; grid-template-columns: 150px repeat(6, minmax(0, 1fr)); gap: 0; background: var(--paper);
+           border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .lanes > div { padding: 10px; border-top: 1px solid var(--line); min-height: 84px; }
+  .lanes .stage { border-top: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+                  color: var(--muted); min-height: 0; padding: 10px; background: var(--wash); }
+  .lanes .who { font-weight: 600; display: flex; flex-direction: column; justify-content: center; background: var(--wash); }
+  .lanes .who small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .box { border: 2px solid; border-radius: 8px; padding: 6px 8px; font-size: 13px; margin-bottom: 6px; background: var(--paper); }
+  .box b { display: block; font-size: 13px; }
+  .box span { display: block; color: var(--muted); font-size: 12px; }
+  .you   { border-color: var(--you);   background: var(--you-bg); }
+  .agent { border-color: var(--agent); background: var(--agent-bg); }
+  .gh    { border-color: var(--gh);    background: var(--gh-bg); }
+  .env   { border-color: var(--env);   background: var(--env-bg); }
+  .arrow { color: var(--muted); font-size: 12px; margin: -2px 0 6px 6px; }
+
+  /* Board columns */
+  .board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .col { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 13px; }
+  .col h3 { margin: 0 0 4px; font-size: 14px; }
+  .col p { margin: 0; color: var(--muted); font-size: 12px; }
+  .col .by { margin-top: 8px; font-size: 12px; }
+
+  /* Loop */
+  .loop { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 15px; }
+  ol.steps { margin: 0; padding-left: 20px; font-size: 14px; }
+  ol.steps li { margin: 3px 0; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 10px; border: 1px solid; margin-left: 4px; vertical-align: 1px; }
+  .tag.s { color: var(--agent); border-color: var(--agent); }
+  .tag.l { color: var(--gh); border-color: var(--gh); }
+
+  table { border-collapse: collapse; width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--wash); border-top: 0; font-size: 13px; }
+  td:first-child { white-space: nowrap; }
+
+  .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .skills .card ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+  .skills .card ul li { margin: 2px 0; }
+
+  @media (max-width: 860px) {
+    .lanes { grid-template-columns: 1fr; }
+    .lanes .stage { display: none; }
+    .lanes > div:empty { display: none; }
+    .lanes .who { border-top: 3px solid var(--line); }
+    .board { grid-template-columns: repeat(2, 1fr); }
+    .loop { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Story Stick: how the workflow runs</h1>
+  <p class="lede">You write requirements and make the calls. Agents turn each approved card into code, review it,
+  and merge it into the open release, which lands in UAT straight away. Production changes only when you
+  merge the release. This page shows who does each step, which skill or script runs it, and where its
+  output lands. The words behind it are in <code>workflow.md</code> and <code>rules.md</code> beside this file.</p>
+
+  <div class="legend">
+    <span><i class="you" style="border-color:var(--you)"></i>You</span>
+    <span><i class="agent" style="border-color:var(--agent)"></i>Claude Code skills (you start them, or the loop does)</span>
+    <span><i class="gh" style="border-color:var(--gh)"></i>GitHub: board, PRs, Actions</span>
+    <span><i class="env" style="border-color:var(--env)"></i>Where it runs: UAT and production</span>
+  </div>
+
+  <h2>1. From an idea to production</h2>
+  <div class="lanes" role="table" aria-label="Who does what at each stage">
+    <div class="stage"></div>
+    <div class="stage">Plan</div><div class="stage">Approve</div><div class="stage">Build</div>
+    <div class="stage">Review &amp; merge</div><div class="stage">Test</div><div class="stage">Ship</div>
+
+    <div class="who">You<small>owner</small></div>
+    <div><div class="box you"><b>Describe the work</b><span>an idea, a bug, or a requirements folder</span></div></div>
+    <div><div class="box you"><b>Say yes</b><span>to the drafted files and cards; set the Release</span></div></div>
+    <div><div class="box you"><b>Answer questions</b><span>cards with the <code>question</code> label</span></div></div>
+    <div></div>
+    <div><div class="box you"><b>Test the rc in UAT</b><span>problems become defect cards</span></div></div>
+    <div><div class="box you"><b>Approve an rc, merge the release PR</b></div></div>
+
+    <div class="who">Skills<small>Claude Code</small></div>
+    <div><div class="box agent"><b>plan · create-story · defect</b><span>draft stories, ACs and defect files</span></div>
+         <div class="box agent"><b>cut-release</b><span>opens <code>release/x.y.z</code> if none is open</span></div></div>
+    <div><div class="box agent"><b>update-requirements</b><span>lands the files through a <code>req/</code> PR</span></div>
+         <div class="box agent"><b>file-issue</b><span>one card per story</span></div></div>
+    <div><div class="box agent"><b>build</b> <span>(loop worker <code>build-N</code>)</span><span>claim, branch, code, tests, checks, notes</span></div></div>
+    <div><div class="box agent"><b>review</b> <span>(loop worker <code>review</code>)</span><span>review-code against every AC, security-check when it applies</span></div></div>
+    <div></div>
+    <div><div class="box agent"><b>ship-release</b><span>whole-release review, smoke-check, release PR; <code>finish</code> after it's live</span></div></div>
+
+    <div class="who">GitHub<small>board, PRs, Actions</small></div>
+    <div></div>
+    <div><div class="box gh"><b>Card: Backlog → Ready</b></div></div>
+    <div><div class="box gh"><b>PR into the release</b><span>card In progress → In review; CI runs</span></div></div>
+    <div><div class="box gh"><b>Squash-merge</b><span>after a PASS and green CI</span></div>
+         <div class="arrow">↓ triggers</div>
+         <div class="box gh"><b>Your deploy workflow</b><span>next rc to UAT: on its own with <code>uat.autoDeploy</code>, else <code>deploy-uat</code> runs it; card → In UAT</span></div></div>
+    <div></div>
+    <div><div class="box gh"><b>Release PR into main</b><span>opened by ship-release, merged by you</span></div>
+         <div class="arrow">↓ on merge</div>
+         <div class="box gh"><b>Your publish workflow</b><span><code>production.workflow</code>: tag <code>vX.Y.Z</code> and deploy; ship-release finish moves cards → Done</span></div></div>
+
+    <div class="who">Environments<small>where code runs</small></div>
+    <div></div><div></div><div></div><div></div>
+    <div><div class="box env"><b>UAT</b><span><code>x.y.z-rc.N</code>, one rc per code merge</span></div></div>
+    <div><div class="box env"><b>Production</b><span><code>x.y.z</code>, only from main</span></div></div>
+  </div>
+  <p class="note">Requirement-only changes (<code>docs/</code>, <code>*.md</code>) merge into the release branch without a deploy.
+  A live bug skips the queue: <code>hotfix</code> opens a patch release from main and runs the same steps.
+  <code>revert-story</code> pulls a story back out of the release.</p>
+
+  <h2>2. Where things land</h2>
+  <table>
+    <tr><th>Thing</th><th>Lives in</th><th>Made by</th><th>Branch or event</th></tr>
+    <tr><td>Epic, story, CR, golden cases, decisions</td><td><code>docs/requirements/EP-&lt;Name&gt;/</code></td><td>plan, create-story, update-requirements</td><td><code>req/&lt;slug&gt;</code> PR into the release (or main if none is open)</td></tr>
+    <tr><td>Defect</td><td><code>docs/requirements/defects/DF-NNN_*.md</code></td><td>defect, or the QA agent</td><td><code>req/</code> or <code>qa/</code> PR</td></tr>
+    <tr><td>Card and its status</td><td>GitHub Project board</td><td>file-issue, move-card, the workflows</td><td>Backlog → Ready → In progress → In review → In UAT → Done</td></tr>
+    <tr><td>Story or fix code</td><td><code>story/EP-&lt;Name&gt;/ST-NN</code>, <code>fix/DF-NNN</code></td><td>build</td><td>branched from <code>release/x.y.z</code>, squash-merged back, then deleted</td></tr>
+    <tr><td>Review verdict</td><td>One <code>REVIEW:</code> comment on the PR</td><td>review-code</td><td>PASS / FIXED → merge; SENT BACK → card back to In progress</td></tr>
+    <tr><td>Release candidate</td><td>tag <code>vx.y.z-rc.N</code>, UAT</td><td>your deploy workflow (<code>uat.deployWorkflow</code>)</td><td>every code merge into the release branch</td></tr>
+    <tr><td>Release record</td><td><code>docs/requirements/releases/REL-x.y.z.md</code></td><td>cut-release, ship-release, the QA agent</td><td>Planned → In UAT → Approved → Released</td></tr>
+    <tr><td>Release</td><td>tag <code>vx.y.z</code>, GitHub Release, production</td><td>your publish workflow (<code>production.workflow</code>)</td><td><code>release/x.y.z</code> merged into main</td></tr>
+    <tr><td>Loop state and logs</td><td><code>.uat/loop/</code> (not committed)</td><td>run-loop.sh</td><td>one worktree per worker, <code>loop.log</code></td></tr>
+  </table>
+
+  <h2>3. The board</h2>
+  <div class="board">
+    <div class="col"><h3>Backlog</h3><p>Written, not approved</p><div class="by">plan, create-story, defect</div></div>
+    <div class="col"><h3>Ready</h3><p>Approved, Release set, unblocked</p><div class="by">You</div></div>
+    <div class="col"><h3>In progress</h3><p>A builder holds it (<code>Claimed by</code>)</p><div class="by">build</div></div>
+    <div class="col"><h3>In review</h3><p>PR open into the release</p><div class="by">build</div></div>
+    <div class="col"><h3>In UAT</h3><p>Merged, deployed as an rc</p><div class="by">review</div></div>
+    <div class="col"><h3>Done</h3><p>Its release is live</p><div class="by">ship-release finish</div></div>
+  </div>
+  <p class="note">Questions don't get a column: the agent comments, adds the <code>question</code> label and moves on;
+  you answer and remove the label. A review that sends a card back returns it to In progress, unclaimed, for the next builder.</p>
+
+  <h2>4. The loop up close</h2>
+  <p class="note"><code>bash .claude/scripts/run-loop.sh start</code> (plan, create-story, defect and cut-release start it for you).
+  Each worker has its own worktree under <code>.uat/loop/</code>, so your checkout is never touched.
+  The script does every fixed step itself <span class="tag l">loop</span>; a fresh headless Claude session
+  (<code>claude -p</code>) only builds or reviews <span class="tag s">session</span>.</p>
+  <div class="loop">
+    <div class="card">
+      <h3>build-1 … build-N <span class="note">(<code>loop.builders</code>, default 2, in parallel)</span></h3>
+      <ol class="steps">
+        <li>Pick a sent-back card first, else the first Ready card nobody holds <span class="tag l">loop</span></li>
+        <li>Claim it on the board, cut <code>story/…</code> or <code>fix/…</code> from the release <span class="tag l">loop</span></li>
+        <li>Write the context pack: rules plus only the requirement lines the card cites (<code>build-pack.py</code>) <span class="tag l">loop</span></li>
+        <li>Build: code, tests named after each AC, <code>checks.sh</code>, implementation notes, commit <span class="tag s">session</span></li>
+        <li>Push, open or update the PR with its <code>Card: #n</code> line, card → In review <span class="tag l">loop</span></li>
+        <li>No new commit? Release the claim; the card waits for the next builder. Twice with no progress: park it with a question <span class="tag l">loop</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>review <span class="note">(one, so merges never race)</span></h3>
+      <ol class="steps">
+        <li>Take the next In review card; bring its PR up to date with the release <span class="tag l">loop</span></li>
+        <li>Pick a tier: light, standard or full, by size, model and what the diff touches <span class="tag l">loop</span></li>
+        <li>review-code: every AC needs evidence; security-check when APIs, auth, config or deploy change; post one <code>REVIEW:</code> verdict <span class="tag s">session</span></li>
+        <li>PASS or FIXED: wait for "CI passed", squash-merge, card → In UAT <span class="tag l">loop</span></li>
+        <li>SENT BACK or red CI: card back to In progress with the reason <span class="tag l">loop</span></li>
+        <li>Builders all stopped? It builds sent-back cards itself <span class="tag l">loop</span></li>
+      </ol>
+    </div>
+  </div>
+  <p class="note">A worker stops when nothing is left, on <code>run-loop.sh stop</code>, or after <code>loop.maxSteps</code> steps.
+  When a session hits the usage limit the loop waits for the reset and carries on. <code>guard-docs.mjs</code> (a Claude Code hook)
+  stops any session editing requirement files outside a requirements branch.</p>
+
+  <h2>5. The skills</h2>
+  <div class="skills">
+    <div class="card"><h3>Workflows you run</h3><ul>
+      <li><b>plan</b>: a feature or epic → ordered stories and cards</li>
+      <li><b>create-story</b>: one story or change request</li>
+      <li><b>defect</b>: a bug with repro steps</li>
+      <li><b>ship-release</b>: approve an rc, open the release PR, then <code>finish</code></li>
+      <li><b>hotfix</b>: patch release for a live bug</li>
+      <li><b>revert-story</b>: pull a story out of the release</li>
+      <li><b>status</b>: where everything stands</li>
+    </ul></div>
+    <div class="card"><h3>Workflows the loop runs</h3><ul>
+      <li><b>build</b>: claim → branch → code → checks → PR</li>
+      <li><b>review</b>: review-code, security-check, merge</li>
+      <li><b>cut-release</b>: open the next <code>release/x.y.z</code></li>
+    </ul><h3 style="margin-top:12px">Agent</h3><ul>
+      <li><b>qa</b>: checks a release candidate in UAT against its stories; records results and defects, never edits code</li>
+    </ul></div>
+    <div class="card"><h3>Step skills they share</h3><ul>
+      <li><b>update-requirements</b>, <b>file-issue</b>, <b>record-decision</b></li>
+      <li><b>claim</b>, <b>branch</b>, <b>open-pr</b>, <b>move-card</b>, <b>read-board</b></li>
+      <li><b>run-checks</b>, <b>review-code</b>, <b>security-check</b></li>
+      <li><b>deploy-uat</b>, <b>smoke-check</b></li>
+    </ul></div>
+  </div>
+
+  <h2>6. Scripts and workflows</h2>
+  <table>
+    <tr><th>File</th><th>What it does</th></tr>
+    <tr><td><code>.claude/scripts/run-loop.sh</code></td><td>The build/review loop: workers, worktrees, claims, PRs, CI waits, merges, usage-limit waits</td></tr>
+    <tr><td><code>.claude/scripts/build-pack.py</code></td><td>One short context pack per card, so a build session doesn't re-read every requirement file</td></tr>
+    <tr><td><code>.claude/scripts/checks.sh</code></td><td>Runs the checks in <code>story-stick.json</code> that the change touches; prints a short summary</td></tr>
+    <tr><td><code>.claude/scripts/board.sh</code></td><td>Every board read and write (status, fields, claims, blockers)</td></tr>
+    <tr><td><code>.claude/scripts/guard-docs.mjs</code></td><td>Hook: blocks requirement edits outside <code>req/</code>, <code>story/</code>, <code>fix/</code>, <code>qa/</code> branches</td></tr>
+    <tr><td><code>.claude/scripts/smoke.mjs</code></td><td>Loads pages in UAT at phone and desktop size, records errors and screenshots</td></tr>
+    <tr><td><code>.claude/story-stick.json</code></td><td>Your repo, board names, checks, UAT and production settings, and the loop's settings (builders, review tiers, allowed tools). <code>/setup</code> drafts it</td></tr>
+    <tr><td>Your CI, deploy and publish workflows</td><td>Yours, named in <code>story-stick.json</code>: the loop waits for CI to pass, <code>deploy-uat</code> runs the deploy workflow, <code>ship-release</code> checks the publish run</td></tr>
+  </table>
+</main>
+</body>
+</html>

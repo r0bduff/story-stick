@@ -1,17 +1,28 @@
 ---
 name: build
-model: sonnet
-effort: high
 description: "Workflow: take the next Ready card in the open release (or a sent-back one), build its story file on story/<EP>/<ST-NN> or fix/DF-NNN per the agent rules, run checks, fill in the story's implementation notes, open the PR into the release branch, and move the card to In review."
 ---
 
 **Human output.** Read `docs/story-stick/plain-language.md` and `docs/story-stick/rules.md` once per run.
 Start → build → hand to review.
 
-Arguments: $ARGUMENTS — a card number, or nothing for the next one in the open release.
+Arguments: $ARGUMENTS — a card number, or nothing for the next one in the open release. The loop may
+pass up to 3 numbers: a **batch** (see below).
+
+## Batches
+
+Cards in the same epic that carry the same `batch:<name>` label (set by the owner or a senior-dev
+review, for tight clusters that touch the same files) can be built together as one PR. The loop
+picks the batch: the first card plus up to 2 Ready, unblocked mates. With several numbers:
+- `claim` each card (one that comes back TAKEN or NOT READY drops out; the rest go ahead).
+- One branch, named for the first card (`branch <first>`), and one PR for all of them.
+- Read and build the cards one at a time, in the order given: **one commit per card**, each ending
+  `Card: #<n>`, and each card's own implementation notes.
+- `open-pr` with every card; `move-card <n> inReview` for each.
+- Sent back: the PR's review comment covers every card on it.
 
 **The agent rules apply in full:** `docs/story-stick/requirements.md` → "Agent rules" (1–10), plus
-the project rules file (`docs.projectRules`). This skill is how they're carried out; where they
+The project rules file (`docs.projectRules`). This skill is how they're carried out; where they
 differ, the project rules win.
 
 ## Steps
@@ -44,7 +55,7 @@ its fix list is the work. Nothing else unless the story needs it.
 
 ### 5. Implement
 
-- Build only what the story says. Anything else is a follow-up (`create-story deferred #<n>`).
+- Build only what the story says. Anything else is a follow-up card (`rules.md`, Follow-ups).
 - **Code the ponytail way** (the ponytail plugin, level `full`; its startup hook turns it on). Not
   loaded? Follow its rule anyway: the smallest change that fully solves the story; reuse what the
   codebase, standard library or an installed package already has before writing new code; no options,
@@ -79,7 +90,7 @@ Checked
 Next
 - Review runs in a separate session. PR: <link> into release/<version>
 Steps the agent does
-- review: code and security review, merge into release/<version>, UAT deploy, smoke check
+- review: acceptance criteria, code review at the card's tier, security check if needed, merge into release/<version>; the merge deploys UAT
 Steps you must do
 - nothing required from you
 ```

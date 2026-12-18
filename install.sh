@@ -18,11 +18,12 @@ keep() {  # copy only if the target doesn't exist yet
 }
 
 echo "Installing Story Stick into $DEST"
-mkdir -p "$DEST/.claude/skills" "$DEST/.claude/scripts" "$DEST/docs/story-stick"
+mkdir -p "$DEST/.claude/skills" "$DEST/.claude/scripts" "$DEST/.claude/agents" "$DEST/docs/story-stick"
 
 cp -R "$SRC/kit/.claude/skills/." "$DEST/.claude/skills/";        echo "  updated  .claude/skills/"
 cp -R "$SRC/kit/.claude/scripts/." "$DEST/.claude/scripts/";      echo "  updated  .claude/scripts/"
-chmod +x "$DEST/.claude/scripts/board.sh" "$DEST/.claude/scripts/run-loop.sh"
+chmod +x "$DEST"/.claude/scripts/*.sh
+cp -R "$SRC/kit/.claude/agents/." "$DEST/.claude/agents/";        echo "  updated  .claude/agents/"
 command -v node >/dev/null || { echo "Node is required (smoke check and docs guard hook)"; exit 1; }
 echo "  $(node "$SRC/install-hook.mjs" "$DEST/.claude/settings.json")"
 cp -R "$SRC/kit/docs/story-stick/." "$DEST/docs/story-stick/";    echo "  updated  docs/story-stick/"
