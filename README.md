@@ -121,7 +121,7 @@ kit/                         copied into your project by install.sh
   REVIEW.md                  template for the project rules the code review applies
 install.sh
 install-hook.mjs             adds the guard hook to .claude/settings.json (used by install.sh)
-tests/                       node --test tests/ (also run by .github/workflows/test.yml)
+tests/                       node --test tests/*.test.mjs (also run by .github/workflows/test.yml)
 THIRD_PARTY_NOTICES.md       MIT notices for adapted parts
 ```
 
