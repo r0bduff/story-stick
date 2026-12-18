@@ -32,7 +32,8 @@ plain description of a new feature.
      with the epic key listed in `epic.md` and a line in `BUILD-ORDER.md`.
    - Stories and CRs with the `create-story` template (steps 1–3 only), each about a day of work or
      less, in build order, numbered in the epic's ST/CR sequence. For each: Agent, Model, Size,
-     Release, Depends on.
+     Release, Depends on (real code dependencies only: `create-story` step 2's rule; build order
+     alone is not a dependency, so independent stories build in parallel).
    - **Releases:** a release is what ships to production together, so each must be complete and
      useful on its own. Big epics may split across releases at natural stopping points. The first
      release defaults to the open one (`board.sh release`), or the next minor version if none is open.

@@ -68,8 +68,8 @@ Next
 
 **After a review**
 
-Lead with `READY FOR UAT`, `SENT BACK` or `BLOCKED`, the PR link and the reason. Then the change,
-review result, check results, smoke result, remaining risk and one next action.
+Lead with `MERGED`, `SENT BACK` or `BLOCKED`, the PR link and the reason. Then the change, review
+result, CI result, remaining risk and one next action.
 
 **After a merge or release**
 

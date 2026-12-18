@@ -10,8 +10,8 @@ apply them to every message and to the file itself.
 
 Arguments: $ARGUMENTS — free text describing the work. Optional: `--epic EP-<Name>`,
 `--cr ST-NN` (a change request to that story), `--ready` (the owner already approved it),
-`deferred #<n>` (a follow-up from card #n, filed straight to Backlog), `--no-pr` (called by `plan`,
-which lands all its files in one PR).
+`--no-pr` (called by `plan`, which lands all its files in one PR). Agents' follow-ups don't come
+here: they're note cards (`docs/story-stick/rules.md`, Follow-ups) until the owner asks for a story.
 
 ## Goal
 
@@ -41,9 +41,15 @@ the newest requirements are. No release open → the main branch.
 - **Number.** Stories and CRs share one sequence per epic: one above the highest `ST-NN` / `CR-NN`
   file in the folder.
 - **Card fields.** Release (default for Ready work: the open release, `board.sh release`; Backlog may
-  have none), Agent (a lane from the project rules), Model (Sonnet, or Opus for hard or large work), Size
-  (XS / S / M / L / XL; L or bigger → suggest splitting). Column Backlog, or Ready with `--ready` or
-  when the owner says so.
+  have none), Agent (Back end / Front end), Model (Sonnet, or Opus for hard or large work), Size
+  (XS / S / M / L / XL; L or bigger → suggest splitting; Size also sets build effort and review depth,
+  so an XS/S web-only change gets the light review). Column Backlog, or Ready with `--ready` or when
+  the owner says so.
+- **Depends on** (becomes the card's "blocked by", which stops the loop building it until the blocker
+  is merged). List a story only for a **real code dependency**: this one calls, extends or tests code
+  that story adds. Not for touching the same page, files or area: those build side by side, and
+  review updates the branch if they conflict. Not for reading order or "feels related". A true chain
+  (A → B → C) still builds one at a time; that's correct. Say in one line why each dependency is real.
 
 ### 3. Draft the file
 
@@ -61,9 +67,6 @@ invent golden-case values; if one is needed and the owner hasn't given it, add i
 
 Show the file, its path and the card fields. Ask one question: **"File this?"** the owner may edit.
 **Nothing is written to the repo or the board before they say yes.**
-
-Exception, `deferred #<n>`: follow-ups raised by agents during review are filed without asking:
-column Backlog, no release, Intent line ends with "(follow-up from #<n>)", same epic as #<n>.
 
 ### 5. Land the file
 
@@ -97,4 +100,4 @@ Steps you must do
 - Never edit a requirement file on the main branch or a release branch; files land only through
   `update-requirements` (a hook enforces this).
 - Never put code names in the Intent or Definition of done.
-- Never file without the owner's yes, except `deferred` follow-ups (always Backlog).
+- Never file without the owner's yes.

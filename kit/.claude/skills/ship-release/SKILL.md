@@ -33,7 +33,13 @@ Arguments: $ARGUMENTS — nothing to prepare the release PR, or `finish` after t
 5. **Tested what ships** (when UAT is configured). Latest rc:
    `git tag --list "<tagPrefix><version>-rc.*" --sort=-v:refname | head -1`. It must be on the branch
    head, or everything after it must be docs-only (`git diff --name-only <rc> origin/release/<version>`
-   lists only `docs.docsOnlyPaths`). Otherwise `deploy-uat` + `smoke-check` the head first.
+   lists only `docs.docsOnlyPaths`). Otherwise `deploy-uat` the head first. Then `smoke-check` the
+   latest rc (story reviews don't smoke-check; this is the one run per release).
+   **Whole-release review** (the deep check story reviews skip), once per release head:
+   `/ponytail-review` (or `/code-review high`) on the diff `origin/<mainBranch>...origin/release/<version>`,
+   and `security-check origin/<mainBranch>` if any story touched APIs, auth, config or deploy. Must-fix
+   findings become `defect` cards in this release and the release is `NOT READY` until they're fixed;
+   the rest go in step 6's message. Re-run only on what changed since the last run, unless the owner asks.
 6. **Ask which build the owner approves.** Show the latest rc (or the branch head, with no UAT), what's
    in it (the cards), and any defects in the REL record that aren't Fixed or Verified. Ask:
    **"Approve <version>-rc.<n> for release?"** Not yet → stop.
@@ -73,8 +79,9 @@ Arguments: $ARGUMENTS — nothing to prepare the release PR, or `finish` after t
 4. **Record.** `REL-<version>.md`: Status `Released`, Released "<date>, <short sha>". Through
    `update-requirements` into the main branch **after** step 6 deletes the branch (no release is open
    then), or into the next open release branch if one exists.
-5. **Cards.** For each card of the release that isn't Done: `move-card <n> done` and
-   `gh issue close <n> --comment "Released in <tagPrefix><version>"`.
+5. **Cards.** `board.sh list uat <version>`: for each card still In UAT, `move-card <n> done`, then
+   `gh issue close <n> --comment "Released in <tagPrefix><version>"`. Any `board.sh` error (no board
+   access) → `CARDS NOT MOVED`, list them; never report the release closed out with cards left In UAT.
 6. **Close the branch.** Merge the main branch into any other open release branch (PR, checks,
    merge). Then `git push origin --delete release/<version>`.
 

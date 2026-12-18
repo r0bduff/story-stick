@@ -35,7 +35,12 @@
     "release": "Release",
     "claim": "Claimed by"
   },
-  "types": ["Epic", "Story", "CR", "Defect"],
+  "types": [
+    "Epic",
+    "Story",
+    "CR",
+    "Defect"
+  ],
   "questionLabel": "question",
   "checks": [],
   "uat": {
@@ -59,16 +64,27 @@
   },
   "loop": {
     "maxSteps": 30,
+    "builders": 2,
+    "fullPaths": "^\\.github/|^deploy/|^\\.claude/|Dockerfile|docker-compose|appsettings",
+    "lightPaths": "^docs/|\\.md$",
     "allowedTools": [
       "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Agent", "Task", "TodoWrite",
       "Bash(git:*)", "Bash(gh:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)",
       "Bash(bash .claude/scripts/board.sh:*)", "Bash(.claude/scripts/board.sh:*)",
+      "Bash(bash .claude/scripts/checks.sh:*)", "Bash(.claude/scripts/checks.sh:*)",
       "Bash(curl:*)", "Bash(python3:*)", "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)",
       "Bash(grep:*)", "Bash(mkdir:*)", "Bash(date:*)", "Bash(wc:*)", "Bash(sleep:*)"
     ]
   },
   "viewports": {
-    "phone": { "width": 375, "height": 812, "touch": true },
-    "desktop": { "width": 1280, "height": 800 }
+    "phone": {
+      "width": 375,
+      "height": 812,
+      "touch": true
+    },
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    }
   }
 }
