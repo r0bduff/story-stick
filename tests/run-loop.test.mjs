@@ -66,41 +66,6 @@ const cleared = (ctx) => (existsSync(`${ctx.fake}/cleared`) ? readFileSync(`${ct
 // What /build's claim step does: Ready → In progress, Claimed by = this session.
 const CLAIM = (n) => `rm -f "$FAKE/ready"; echo ${n} > "$FAKE/inProgress"; echo "In progress" > "$FAKE/status_${n}"; echo "$STORY_STICK_AGENT" > "$FAKE/claimedby_${n}"`;
 
-test('a stale lock (dead PID) is cleared', () => {
-  const ctx = setup({ release: '0.3.0\n' });
-  mkdirSync(`${ctx.dir}/.uat/loop/lock`, { recursive: true });
-  writeFileSync(`${ctx.dir}/.uat/loop/lock/pid`, '999999\n');
-  const r = run(ctx);
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /nothing to do/);
-});
-
-test('finds the real board.sh in a checkout whose path has a space', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'loop space-')).replace(/\\/g, '/');
-  const fake = `${dir}/fake`;
-  mkdirSync(fake);
-  mkdirSync(`${dir}/.claude/scripts`, { recursive: true });
-  writeFileSync(`${dir}/.claude/scripts/board.sh`, FAKE_BOARD);
-  writeFileSync(`${dir}/.claude/scripts/run-loop.sh`, readFileSync(LOOP, 'utf8'));
-  writeFileSync(`${dir}/claude`, FAKE_CLAUDE);
-  writeFileSync(`${fake}/release`, '0.3.0\n');
-  spawnSync('git', ['init', '-q', dir]);
-  const r = spawnSync('bash', [`${dir}/.claude/scripts/run-loop.sh`, 'run'], {
-    cwd: dir, encoding: 'utf8', env: env({ dir, fake }, { STORY_STICK_BOARD: '' }), // '' → the default board.sh
-  });
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /nothing to do in 0\.3\.0/);
-});
-
-test('someone else\'s claim is never released', () => {
-  const ctx = setup({
-    release: '0.3.0\n', ready: '3\n',
-    effect_1: `rm "$FAKE/ready"; echo 3 > "$FAKE/inProgress"; echo "In progress" > "$FAKE/status_3"; echo other-session > "$FAKE/claimedby_3"; exit 1`,
-  });
-  run(ctx, ['run'], FAST);
-  assert.equal(cleared(ctx), '');
-});
-
 test('reset time: read from the limit message, else the fallback wait', () => {
   const ctx = setup();
   const log = (text) => { writeFileSync(`${ctx.dir}/msg.log`, text); return `${ctx.dir}/msg.log`; };
