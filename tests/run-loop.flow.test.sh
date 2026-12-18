@@ -40,7 +40,7 @@ esac
 EOF
 cat > "$S/bin/gh" <<'EOF'
 #!/usr/bin/env bash
-S="$FAKE_S"; R=owner/repo
+S="$FAKE_S"; R=OWNER/REPO
 jqarg() { local a; while [ $# -gt 0 ]; do [ "$1" = --jq ] && { echo "$2"; return; }; shift; done; echo .; }
 farg() { local k="$1"; shift; while [ $# -gt 0 ]; do case "$1" in -f|-F) case "$2" in "$k="*) v="${2#*=}"; [ "${v:0:1}" = @ ] && v="$(cat "${v:1}")"; printf '%s' "$v"; return;; esac;; esac; shift; done; }
 sha() { git --git-dir="$FAKE_ORIGIN" rev-parse "refs/heads/$1" 2>/dev/null || echo 0000; }
@@ -89,7 +89,7 @@ fi
 case "$*" in *"--resume sess-42"*) git add half.txt; git commit -qm "Finish after the limit. Card: #4"; echo '{"result":"done","modelUsage":{}}'; exit 0 ;; esac
 case "$prompt" in
   /review-code*) pr="${prompt#/review-code }"; pr="${pr%% *}"
-     gh api "repos/owner/repo/issues/$pr/comments" -f body="REVIEW: ${FAKE_VERDICT:-PASS}" >/dev/null ;;
+     gh api "repos/OWNER/REPO/issues/$pr/comments" -f body="REVIEW: ${FAKE_VERDICT:-PASS}" >/dev/null ;;
   *) if [ "${FAKE_BUILD:-commit}" = commit ]; then
        echo "built $(date +%s%N)" >> built.txt; git add built.txt; git commit -qm "Build. Card: #1"
        mkdir -p .uat; printf '## What changes\nIt works.\n' > .uat/pr-body.md
